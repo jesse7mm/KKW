@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kurtiss: Keyboard Warrior</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #111317;
+            font-family: 'Inter', sans-serif;
+            touch-action: none;
+        }
+        .font-display {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(56, 189, 248, 0.4); }
+            50% { box-shadow: 0 0 28px rgba(56, 189, 248, 0.8); }
+        }
+        .crt-glow {
+            animation: pulseGlow 2s infinite;
+        }
+        @keyframes shakeBanner {
+            0%, 100% { transform: translate(-50%, 0) rotate(0deg); }
+            20% { transform: translate(-52%, -3px) rotate(-1.5deg); }
+            40% { transform: translate(-48%, 3px) rotate(1.5deg); }
+            60% { transform: translate(-51%, -2px) rotate(-1deg); }
+            80% { transform: translate(-49%, 2px) rotate(1deg); }
+        }
+        .warning-shake {
+            animation: shakeBanner 0.45s ease-in-out;
+        }
+    </style>
+</head>
+<body class="relative text-slate-100">
+
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top HUD -->
+    <div id="hud" class="pointer-events-none fixed inset-x-0 top-0 z-20 flex flex-wrap items-start justify-between gap-3 p-3 sm:p-5">
+        <!-- Title & Score Card -->
+        <div class="pointer-events-auto flex items-center gap-3 rounded-2xl border border-slate-700/80 bg-slate-900/90 px-4 py-2.5 shadow-2xl backdrop-blur-md">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-xl font-black text-slate-950 shadow-inner">
+                ⌨️
+            </div>
+            <div>
+                <div class="font-display text-xs font-bold uppercase tracking-wider text-amber-400">
+                    Kurtiss: Keyboard Warrior
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span id="scoreDisplay" class="font-mono-code text-2xl font-extrabold text-white sm:text-3xl">0</span>
+                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">Warrior Pts</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Timer & Sound Toggle -->
+        <div class="pointer-events-auto flex items-center gap-2.5">
+            <div id="timerBox" class="flex items-center gap-2.5 rounded-2xl border border-slate-700/80 bg-slate-900/90 px-5 py-2.5 shadow-2xl backdrop-blur-md transition-colors">
+                <span class="text-lg">⏱️</span>
+                <div>
+                    <div class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Time Left</div>
+                    <div id="timerDisplay" class="font-mono-code text-2xl font-extrabold text-emerald-400 sm:text-3xl">1:00</div>
+                </div>
+            </div>
+
+            <button id="muteBtn" title="Toggle Sound" class="flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-700/80 bg-slate-900/90 text-xl shadow-2xl backdrop-blur-md transition hover:border-slate-500 hover:bg-slate-800 active:scale-95">
+                🔊
+            </button>
+        </div>
+
+        <!-- Mini-Map Container -->
+        <div class="pointer-events-auto hidden flex-col items-end sm:flex">
+            <div class="overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-950/90 p-1.5 shadow-2xl backdrop-blur-md">
+                <canvas id="minimapCanvas" width="156" height="156" class="rounded-xl"></canvas>
+                <div class="mt-1 flex items-center justify-between px-1 text-[10px] font-semibold text-slate-400">
+                    <span class="flex items-center gap-1"><span class="inline-block h-2 w-2 rounded-full bg-emerald-400"></span>PC Ready</span>
+                    <span class="flex items-center gap-1"><span class="inline-block h-2 w-2 rounded-full bg-amber-500"></span>Cooldown</span>
+                    <span class="flex items-center gap-1"><span class="inline-block h-2 w-2 rounded-sm bg-rose-500"></span>Book</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dramatic Book Warning Banner -->
+    <div id="bookWarning" class="pointer-events-none fixed left-1/2 top-24 z-30 hidden -translate-x-1/2">
+        <div class="warning-shake flex items-center gap-3 rounded-2xl border-2 border-rose-400 bg-rose-950/95 px-6 py-3.5 text-center shadow-[0_0_40px_rgba(244,63,94,0.65)]">
+            <span class="text-3xl">📕</span>
+            <div>
+                <div class="font-display text-xl font-extrabold uppercase tracking-wide text-rose-200 sm:text-2xl">
+                    No time to read a book!
+                </div>
+                <div class="text-xs font-bold uppercase tracking-widest text-rose-400">
+                    Score Reset to 0!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Interactive Action Bar (Appears when near an available CRT PC) -->
+    <div id="actionBar" class="pointer-events-none fixed inset-x-0 bottom-5 z-20 flex flex-col items-center justify-center px-4 transition-all duration-150 opacity-0 translate-y-4">
+        <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-sky-500/50 bg-slate-900/95 p-3 shadow-[0_10px_40px_rgba(0,0,0,0.75)] backdrop-blur-md">
+            <button id="btnCommentFB" class="group flex items-center gap-3 rounded-xl border border-sky-400/50 bg-sky-600/20 px-4 py-2.5 text-left transition hover:bg-sky-600/40 active:scale-95">
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500 font-mono-code text-sm font-black text-slate-950 shadow">1</span>
+                <div>
+                    <div class="text-sm font-extrabold text-white">Comment on FB</div>
+                    <div class="text-xs font-bold text-sky-300">+1 Point (Instant)</div>
+                </div>
+            </button>
+
+            <button id="btnPostGibberish" class="group flex items-center gap-3 rounded-xl border border-amber-400/60 bg-amber-500/20 px-4 py-2.5 text-left transition hover:bg-amber-500/40 active:scale-95">
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400 font-mono-code text-sm font-black text-slate-950 shadow">2</span>
+                <div>
+                    <div class="text-sm font-extrabold text-white">Post Gibberish</div>
+                    <div class="text-xs font-bold text-amber-300">+5 Points (Key-Mash!)</div>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Mobile Touch D-Pad (Visible on touch/small devices) -->
+    <div id="touchControls" class="pointer-events-none fixed bottom-5 left-5 z-20 flex flex-col items-center gap-1 sm:hidden">
+        <button data-dir="up" class="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-xl border border-slate-600/70 bg-slate-900/80 text-lg active:bg-slate-700">▲</button>
+        <div class="flex gap-1">
+            <button data-dir="left" class="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-xl border border-slate-600/70 bg-slate-900/80 text-lg active:bg-slate-700">◀</button>
+            <button data-dir="down" class="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-xl border border-slate-600/70 bg-slate-900/80 text-lg active:bg-slate-700">▼</button>
+            <button data-dir="right" class="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-xl border border-slate-600/70 bg-slate-900/80 text-lg active:bg-slate-700">▶</button>
+        </div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="startModal" class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-lg rounded-3xl border border-slate-700 bg-slate-900 p-6 sm:p-8 shadow-2xl">
+            <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-400">
+                <span>60-Second Basement Blitz</span>
+            </div>
+            <h1 class="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                Kurtiss: <span class="text-amber-400">Keyboard Warrior</span>
+            </h1>
+            <p class="mt-2 text-sm leading-relaxed text-slate-300">
+                Roam the basement, hunt down glowing CRT monitors, and unleash online wisdom before the 1-minute clock runs out!
+            </p>
+
+            <div class="mt-5 space-y-2.5 rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-sm">
+                <div class="flex items-start gap-3">
+                    <span class="rounded-lg bg-slate-800 px-2 py-1 font-mono-code text-xs font-bold text-amber-300">WASD / Arrows</span>
+                    <span class="text-slate-300">Move Kurtiss around the isometric basement (or click/tap floor).</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="rounded-lg bg-sky-500/20 px-2 py-1 font-mono-code text-xs font-bold text-sky-300">Key [1] / [2]</span>
+                    <span class="text-slate-300">Near a PC: <strong>Comment on FB (+1 pt)</strong> or <strong>Post Gibberish (+5 pts)</strong>. Each PC cools down for <strong>5 seconds</strong>!</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="rounded-lg bg-rose-500/20 px-2 py-1 font-mono-code text-xs font-bold text-rose-300">Avoid Books</span>
+                    <span class="text-slate-300">Stepping on a book resets your score to <strong>0</strong>!</span>
+                </div>
+            </div>
+
+            <button id="startBtn" class="mt-6 w-full rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 py-4 font-display text-lg font-extrabold uppercase tracking-wider text-slate-950 shadow-lg shadow-amber-500/25 transition hover:from-amber-400 hover:to-orange-400 active:scale-[0.99]">
+                Start Typing!
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/85 p-4 backdrop-blur-md">
+        <div class="w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900 p-6 sm:p-8 text-center shadow-2xl">
+            <div class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/20 text-4xl">
+                🏆
+            </div>
+            <div class="font-display text-sm font-bold uppercase tracking-widest text-amber-400">
+                Time's Up!
+            </div>
+            <h2 class="mt-1 font-display text-2xl font-extrabold text-white sm:text-3xl">
+                You earned <span id="finalScoreText" class="text-amber-400">0</span> Keyboard Warrior Points!
+            </h2>
+            <p id="rankSubtitle" class="mt-2 text-sm font-medium text-slate-400">
+                Basement Thread Defender
+            </p>
+
+            <div class="mt-5 grid grid-cols-3 gap-2 rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
+                <div>
+                    <div id="statFb" class="font-mono-code text-xl font-extrabold text-sky-400">0</div>
+                    <div class="text-[11px] font-semibold text-slate-400">FB Comments</div>
+                </div>
+                <div>
+                    <div id="statGibberish" class="font-mono-code text-xl font-extrabold text-amber-400">0</div>
+                    <div class="text-[11px] font-semibold text-slate-400">Gibberish Posts</div>
+                </div>
+                <div>
+                    <div id="statBooks" class="font-mono-code text-xl font-extrabold text-rose-400">0</div>
+                    <div class="text-[11px] font-semibold text-slate-400">Books Hit</div>
+                </div>
+            </div>
+
+            <button id="tryAgainBtn" class="mt-6 w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 py-4 font-display text-lg font-extrabold uppercase tracking-wider text-slate-950 shadow-lg shadow-emerald-500/25 transition hover:from-emerald-400 hover:to-teal-400 active:scale-[0.99]">
+                Try Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * KURTISS: KEYBOARD WARRIOR
+         * Top-Down Isometric 2.5D Basement Arcade Game
+         */
+
+        // ==========================================
+        // 1. RETRO WEB AUDIO SYNTHESIZER
+        // ==========================================
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.ctx = new AudioContext();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playKeyClack() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(320 + Math.random() * 240, now);
+                osc.frequency.exponentialRampToValueAtTime(90, now + 0.045);
+
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            }
+
+            playScore(points) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const notes = points >= 5 ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 880];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.055);
+                    gain.gain.setValueAtTime(0.14, now + i * 0.055);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.16);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.055);
+                    osc.stop(now + i * 0.055 + 0.17);
+                });
+            }
+
+            playBookHazard() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const freqs = [190, 155, 115];
+                freqs.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.11);
+                    osc.frequency.linearRampToValueAtTime(freq * 0.85, now + i * 0.11 + 0.14);
+                    gain.gain.setValueAtTime(0.18, now + i * 0.11);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.15);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.11);
+                    osc.stop(now + i * 0.11 + 0.16);
+                });
+            }
+
+            playTimeUp() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                [440, 392, 349.23, 261.63].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.14);
+                    gain.gain.setValueAtTime(0.11, now + i * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.14);
+                    osc.stop(now + i * 0.14 + 0.26);
+                });
+            }
+        }
+
+        const sfx = new SoundFX();
+
+        // ==========================================
+        // 2. ISOMETRIC PROJECTION & WORLD CONSTANTS
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const minimapCanvas = document.getElementById('minimapCanvas');
+        const miniCtx = minimapCanvas.getContext('2d');
+
+        // Isometric tile dimensions
+        const TILE_W = 92;
+        const TILE_H = 46;
+        const WORLD_SIZE = 24; // 24x24 isometric basement grid
+
+        function worldToIso(wx, wy) {
+            return {
+                x: (wx - wy) * (TILE_W * 0.5),
+                y: (wx + wy) * (TILE_H * 0.5)
+            };
+        }
+
+        function isoToWorld(ix, iy) {
+            const halfW = TILE_W * 0.5;
+            const halfH = TILE_H * 0.5;
+            const wx = (ix / halfW + iy / halfH) * 0.5;
+            const wy = (iy / halfH - ix / halfW) * 0.5;
+            return { x: wx, y: wy };
+        }
+
+        // ==========================================
+        // 3. GAME STATE & ENTITIES
+        // ==========================================
+        const GIBBERISH_SAMPLES = [
+            "asdfjkl;;!!1!",
+            "WAKE UP SHEEPLE!!",
+            "qwertyuiop[]\\",
+            "100% FACTS BRO!!",
+            "zxcvbnm,./?!@#",
+            "WRONG!! READ AGAIN!",
+            "gjhkldsa;flkjsd!",
+            "SUBARU POWER!!1!"
+        ];
+
+        const FB_SAMPLES = [
+            "Actually, that's false.",
+            "Source???",
+            "Big if true!",
+            "Shared in local group!",
+            "Let that sink in.",
+            "I disagree strongly."
+        ];
+
+        const BOOK_TITLES = [
+            "Calculus Vol. 1",
+            "19th C. Poetry",
+            "Tax Law 101",
+            "Encyclopedia A-D",
+            "Quantum Theory",
+            "Art History",
+            "Dictionary"
+        ];
+
+        let state = {
+            mode: 'START', // 'START', 'PLAYING', 'GAMEOVER'
+            score: 0,
+            timeLeft: 60.0,
+            stats: {
+                fbComments: 0,
+                gibberishPosts: 0,
+                booksHit: 0
+            },
+            camera: { x: 0, y: 0 },
+            screenShake: 0,
+            warningTimer: 0,
+            keys: {},
+            touchDir: { x: 0, y: 0 },
+            targetPos: null,
+            player: {
+                x: 12,
+                y: 12,
+                vx: 0,
+                vy: 0,
+                speed: 5.4,
+                facing: 1, // 1 = right, -1 = left
+                walkCycle: 0,
+                isMoving: false,
+                typingTimer: 0,
+                typingDuration: 0,
+                typingType: null, // 'FB' or 'GIBBERISH'
+                activeComputer: null,
+                bookImmunity: 0,
+                knockbackX: 0,
+                knockbackY: 0
+            },
+            computers: [],
+            books: [],
+            decorProps: [],
+            floatingTexts: [],
+            particles: []
+        };
+
+        // Initialize deterministic-yet-varied basement layout
+        function buildBasementWorld() {
+            state.computers = [];
+            state.books = [];
+            state.decorProps = [];
+            state.floatingTexts = [];
+            state.particles = [];
+
+            // 12 Desktop Computer Stations placed strategically around the large basement
+            const computerCoords = [
+                { x: 4.5, y: 4.5, label: "Corner Rig #1" },
+                { x: 11.5, y: 3.5, label: "North Desk" },
+                { x: 19.0, y: 4.5, label: "Server Nook" },
+                { x: 3.5, y: 11.5, label: "West Bench" },
+                { x: 9.5, y: 9.5, label: "Center Island A" },
+                { x: 15.0, y: 9.5, label: "Center Island B" },
+                { x: 20.0, y: 12.0, label: "East Station" },
+                { x: 4.5, y: 19.0, label: "Laundry Desk" },
+                { x: 10.0, y: 16.5, label: "Sofa Table PC" },
+                { x: 15.5, y: 16.5, label: "Card Table PC" },
+                { x: 19.5, y: 19.5, label: "Boiler Rig" },
+                { x: 12.0, y: 20.5, label: "South Terminal" }
+            ];
+
+            computerCoords.forEach((pt, idx) => {
+                state.computers.push({
+                    id: idx,
+                    x: pt.x,
+                    y: pt.y,
+                    cooldown: 0,
+                    maxCooldown: 5.0,
+                    screenPhase: Math.random() * Math.PI * 2,
+                    activeBurst: 0
+                });
+            });
+
+            // 18 Dangerous Books scattered around the floor (kept away from spawn & directly on desks)
+            const bookCoords = [
+                { x: 7.2, y: 4.8 }, { x: 15.2, y: 4.2 }, { x: 21.0, y: 7.5 },
+                { x: 6.5, y: 8.2 }, { x: 12.2, y: 6.8 }, { x: 17.5, y: 7.4 },
+                { x: 4.0, y: 15.0 }, { x: 7.8, y: 12.8 }, { x: 12.3, y: 14.0 },
+                { x: 17.2, y: 13.5 }, { x: 21.2, y: 15.5 }, { x: 7.0, y: 18.8 },
+                { x: 12.8, y: 18.2 }, { x: 17.8, y: 20.2 }, { x: 9.2, y: 21.2 },
+                { x: 15.0, y: 21.2 }, { x: 2.8, y: 7.8 }, { x: 18.0, y: 2.8 }
+            ];
+
+            const bookColors = ['#dc2626', '#2563eb', '#7c3aed', '#059669', '#d97706', '#be123c'];
+            bookCoords.forEach((pt, idx) => {
+                state.books.push({
+                    id: idx,
+                    x: pt.x,
+                    y: pt.y,
+                    color: bookColors[idx % bookColors.length],
+                    angle: ((idx * 37) % 60 - 30) * (Math.PI / 180),
+                    title: BOOK_TITLES[idx % BOOK_TITLES.length],
+                    bobOffset: Math.random() * Math.PI * 2
+                });
+            });
+
+            // Basement clutter props (cardboard boxes, pizza boxes, storage bins, pillars)
+            const propCoords = [
+                { x: 2.0, y: 2.0, type: 'boxes' },
+                { x: 8.0, y: 2.0, type: 'pizza' },
+                { x: 16.5, y: 2.0, type: 'boxes' },
+                { x: 21.8, y: 2.2, type: 'pillar' },
+                { x: 2.0, y: 17.0, type: 'boxes' },
+                { x: 21.8, y: 10.0, type: 'pizza' },
+                { x: 21.8, y: 21.8, type: 'boxes' },
+                { x: 2.2, y: 21.8, type: 'pillar' },
+                { x: 13.8, y: 11.8, type: 'pizza' },
+                { x: 6.2, y: 15.5, type: 'boxes' }
+            ];
+            propCoords.forEach(p => state.decorProps.push(p));
+        }
+
+        function resetGame(autoStart = true) {
+            sfx.init();
+            buildBasementWorld();
+            state.score = 0;
+            state.timeLeft = 60.0;
+            state.stats = { fbComments: 0, gibberishPosts: 0, booksHit: 0 };
+            state.screenShake = 0;
+            state.warningTimer = 0;
+            state.targetPos = null;
+
+            state.player.x = 12;
+            state.player.y = 12;
+            state.player.vx = 0;
+            state.player.vy = 0;
+            state.player.facing = 1;
+            state.player.walkCycle = 0;
+            state.player.isMoving = false;
+            state.player.typingTimer = 0;
+            state.player.activeComputer = null;
+            state.player.bookImmunity = 0;
+            state.player.knockbackX = 0;
+            state.player.knockbackY = 0;
+
+            const isoStart = worldToIso(state.player.x, state.player.y);
+            state.camera.x = isoStart.x;
+            state.camera.y = isoStart.y;
+
+            document.getElementById('bookWarning').classList.add('hidden');
+            document.getElementById('startModal').classList.add('hidden');
+            document.getElementById('gameOverModal').classList.add('hidden');
+            document.getElementById('gameOverModal').classList.remove('flex');
+
+            updateHUD();
+            state.mode = autoStart ? 'PLAYING' : 'START';
+        }
+
+        // ==========================================
+        // 4. INTERACTIONS & GAMEPLAY ACTIONS
+        // ==========================================
+        function getNearestReadyComputer() {
+            let nearest = null;
+            let minDist = 1.85; // Interaction radius in world tiles
+            for (const comp of state.computers) {
+                const dx = comp.x - state.player.x;
+                const dy = comp.y - state.player.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist < minDist) {
+                    minDist = dist;
+                    nearest = comp;
+                }
+            }
+            return nearest;
+        }
+
+        function triggerComputerAction(type) {
+            if (state.mode !== 'PLAYING') return;
+            const comp = getNearestReadyComputer();
+            if (!comp || comp.cooldown > 0) return;
+
+            sfx.init();
+
+            // Orient Kurtiss toward the monitor
+            const pIso = worldToIso(state.player.x, state.player.y);
+            const cIso = worldToIso(comp.x, comp.y);
+            state.player.facing = cIso.x >= pIso.x ? 1 : -1;
+            state.targetPos = null;
+
+            // Put computer on 5-second cooldown immediately
+            comp.cooldown = 5.0;
+            comp.activeBurst = 1.0;
+
+            if (type === 'FB') {
+                // +1 Point quick comment
+                state.score += 1;
+                state.stats.fbComments += 1;
+                state.player.typingTimer = 0.42;
+                state.player.typingDuration = 0.42;
+                state.player.typingType = 'FB';
+                state.player.activeComputer = comp;
+
+                sfx.playKeyClack();
+                setTimeout(() => sfx.playScore(1), 90);
+
+                const snippet = FB_SAMPLES[Math.floor(Math.random() * FB_SAMPLES.length)];
+                spawnFloatingText(comp.x, comp.y - 0.5, `+1 FB COMMENT!`, '#38bdf8', 18);
+                spawnFloatingText(comp.x, comp.y - 0.1, `"${snippet}"`, '#e0f2fe', 12);
+                spawnKeyParticles(comp.x, comp.y, '#38bdf8', 10);
+            } else if (type === 'GIBBERISH') {
+                // +5 Points intense gibberish mash
+                state.score += 5;
+                state.stats.gibberishPosts += 1;
+                state.player.typingTimer = 0.78;
+                state.player.typingDuration = 0.78;
+                state.player.typingType = 'GIBBERISH';
+                state.player.activeComputer = comp;
+
+                // Rapid mechanical keyboard burst
+                for (let i = 0; i < 6; i++) {
+                    setTimeout(() => sfx.playKeyClack(), i * 75);
+                }
+                setTimeout(() => sfx.playScore(5), 240);
+
+                const mash = GIBBERISH_SAMPLES[Math.floor(Math.random() * GIBBERISH_SAMPLES.length)];
+                spawnFloatingText(comp.x, comp.y - 0.5, `+5 GIBBERISH!!`, '#fbbf24', 21);
+                spawnFloatingText(comp.x, comp.y - 0.1, mash, '#fef08a', 14);
+                spawnKeyParticles(comp.x, comp.y, '#fbbf24', 18);
+            }
+
+            updateHUD();
+        }
+
+        function spawnFloatingText(wx, wy, text, color, size = 16) {
+            const iso = worldToIso(wx, wy);
+            state.floatingTexts.push({
+                x: iso.x,
+                y: iso.y - 45,
+                vy: -48,
+                text,
+                color,
+                size,
+                life: 1.35,
+                maxLife: 1.35
+            });
+        }
+
+        function spawnKeyParticles(wx, wy, color, count) {
+            const iso = worldToIso(wx, wy);
+            const chars = ['A', 'S', 'D', 'F', '!', '?', '#', '@', '1', ';'];
+            for (let i = 0; i < count; i++) {
+                const angle = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
+                const speed = 55 + Math.random() * 95;
+                state.particles.push({
+                    x: iso.x + (Math.random() - 0.5) * 18,
+                    y: iso.y - 38,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 25,
+                    char: chars[Math.floor(Math.random() * chars.length)],
+                    color,
+                    life: 0.75 + Math.random() * 0.4,
+                    maxLife: 1.15
+                });
+            }
+        }
+
+        function triggerBookPenalty(book) {
+            state.score = 0;
+            state.stats.booksHit += 1;
+            state.player.bookImmunity = 1.4;
+            state.screenShake = 0.45;
+            state.warningTimer = 2.4;
+
+            // Push Kurtiss away from the book slightly
+            const dx = state.player.x - book.x;
+            const dy = state.player.y - book.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            state.player.knockbackX = (dx / dist) * 5.5;
+            state.player.knockbackY = (dy / dist) * 5.5;
+            state.targetPos = null;
+
+            sfx.playBookHazard();
+            spawnFloatingText(state.player.x, state.player.y - 0.4, "NO TIME TO READ A BOOK!", '#fb7185', 19);
+
+            const warnEl = document.getElementById('bookWarning');
+            warnEl.classList.remove('hidden');
+            // Re-trigger shake CSS animation
+            const inner = warnEl.firstElementChild;
+            inner.classList.remove('warning-shake');
+            void inner.offsetWidth;
+            inner.classList.add('warning-shake');
+
+            updateHUD();
+        }
+
+        // ==========================================
+        // 5. SIMULATION UPDATE LOOP
+        // ==========================================
+        function update(dt) {
+            // Update floating texts & particles even during gameover for smoothness
+            for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = state.floatingTexts[i];
+                ft.y += ft.vy * dt;
+                ft.vy *= 0.96;
+                ft.life -= dt;
+                if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+            }
+
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 180 * dt; // Gravity
+                p.life -= dt;
+                if (p.life <= 0) state.particles.splice(i, 1);
+            }
+
+            if (state.screenShake > 0) {
+                state.screenShake = Math.max(0, state.screenShake - dt);
+            }
+
+            if (state.warningTimer > 0) {
+                state.warningTimer -= dt;
+                if (state.warningTimer <= 0) {
+                    document.getElementById('bookWarning').classList.add('hidden');
+                }
+            }
+
+            // Animate CRT screen flickers
+            for (const comp of state.computers) {
+                comp.screenPhase += dt * 4.5;
+                if (comp.activeBurst > 0) {
+                    comp.activeBurst = Math.max(0, comp.activeBurst - dt * 2.2);
+                }
+                if (state.mode === 'PLAYING' && comp.cooldown > 0) {
+                    comp.cooldown = Math.max(0, comp.cooldown - dt);
+                }
+            }
+
+            if (state.mode !== 'PLAYING') {
+                // Smooth camera tracking on start/end screen
+                const pIso = worldToIso(state.player.x, state.player.y);
+                state.camera.x += (pIso.x - state.camera.x) * Math.min(1, dt * 6);
+                state.camera.y += (pIso.y - state.camera.y) * Math.min(1, dt * 6);
+                return;
+            }
+
+            // Countdown 60-second timer
+            state.timeLeft -= dt;
+            if (state.timeLeft <= 0) {
+                state.timeLeft = 0;
+                endGame();
+                return;
+            }
+
+            // Player timers
+            const p = state.player;
+            if (p.bookImmunity > 0) p.bookImmunity = Math.max(0, p.bookImmunity - dt);
+            if (p.typingTimer > 0) {
+                p.typingTimer = Math.max(0, p.typingTimer - dt);
+                if (p.typingTimer === 0) {
+                    p.activeComputer = null;
+                    p.typingType = null;
+                }
+            }
+
+            // Movement input (Screen-space directional mapping to isometric axes)
+            let screenDx = 0;
+            let screenDy = 0;
+            if (state.keys['KeyW'] || state.keys['ArrowUp']) screenDy -= 1;
+            if (state.keys['KeyS'] || state.keys['ArrowDown']) screenDy += 1;
+            if (state.keys['KeyA'] || state.keys['ArrowLeft']) screenDx -= 1;
+            if (state.keys['KeyD'] || state.keys['ArrowRight']) screenDx += 1;
+
+            screenDx += state.touchDir.x;
+            screenDy += state.touchDir.y;
+
+            let moveWx = 0;
+            let moveWy = 0;
+
+            if (screenDx !== 0 || screenDy !== 0) {
+                state.targetPos = null;
+                // Convert screen-space direction into isometric world coordinates
+                // Screen right (+x) -> (+wx, -wy); Screen down (+y) -> (+wx, +wy)
+                moveWx = screenDx + screenDy;
+                moveWy = screenDy - screenDx;
+                const len = Math.hypot(moveWx, moveWy) || 1;
+                moveWx /= len;
+                moveWy /= len;
+            } else if (state.targetPos) {
+                const dx = state.targetPos.x - p.x;
+                const dy = state.targetPos.y - p.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist > 0.15) {
+                    moveWx = dx / dist;
+                    moveWy = dy / dist;
+                } else {
+                    state.targetPos = null;
+                }
+            }
+
+            // Slow down slightly while furiously typing, or allow instant cancel-move
+            const speedMult = p.typingTimer > 0 ? 0.35 : 1.0;
+            p.vx = moveWx * p.speed * speedMult + p.knockbackX;
+            p.vy = moveWy * p.speed * speedMult + p.knockbackY;
+
+            // Decay knockback
+            p.knockbackX *= Math.pow(0.05, dt);
+            p.knockbackY *= Math.pow(0.05, dt);
+
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+
+            // Clamp within basement walls (margin 1.2 tiles)
+            p.x = Math.max(1.2, Math.min(WORLD_SIZE - 1.2, p.x));
+            p.y = Math.max(1.2, Math.min(WORLD_SIZE - 1.2, p.y));
+
+            // Soft collision push-out from computer desks so Kurtiss doesn't stand inside the CRT
+            for (const comp of state.computers) {
+                const dx = p.x - comp.x;
+                const dy = p.y - comp.y;
+                const dist = Math.hypot(dx, dy);
+                const minSep = 0.85;
+                if (dist < minSep && dist > 0.001) {
+                    p.x = comp.x + (dx / dist) * minSep;
+                    p.y = comp.y + (dy / dist) * minSep;
+                }
+            }
+
+            // Update walk cycle & facing direction
+            const speedMag = Math.hypot(moveWx, moveWy);
+            p.isMoving = speedMag > 0.05;
+            if (p.isMoving) {
+                p.walkCycle += dt * 13.5;
+                const isoVel = worldToIso(moveWx, moveWy);
+                if (Math.abs(isoVel.x) > 0.05) {
+                    p.facing = isoVel.x >= 0 ? 1 : -1;
+                }
+            } else {
+                p.walkCycle = 0;
+            }
+
+            // Check book hazards
+            if (p.bookImmunity <= 0) {
+                for (const book of state.books) {
+                    const dist = Math.hypot(p.x - book.x, p.y - book.y);
+                    if (dist < 0.72) {
+                        triggerBookPenalty(book);
+                        break;
+                    }
+                }
+            }
+
+            // Smooth camera follow
+            const pIso = worldToIso(p.x, p.y);
+            state.camera.x += (pIso.x - state.camera.x) * Math.min(1, dt * 8);
+            state.camera.y += (pIso.y - state.camera.y) * Math.min(1, dt * 8);
+
+            // Toggle action bar visibility based on proximity to an available PC
+            const nearComp = getNearestReadyComputer();
+            const actionBar = document.getElementById('actionBar');
+            if (nearComp && nearComp.cooldown <= 0) {
+                actionBar.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+            } else {
+                actionBar.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+            }
+
+            updateHUD();
+        }
+
+        function endGame() {
+            state.mode = 'GAMEOVER';
+            sfx.playTimeUp();
+            document.getElementById('actionBar').classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+            document.getElementById('bookWarning').classList.add('hidden');
+
+            document.getElementById('finalScoreText').textContent = state.score;
+            document.getElementById('statFb').textContent = state.stats.fbComments;
+            document.getElementById('statGibberish').textContent = state.stats.gibberishPosts;
+            document.getElementById('statBooks').textContent = state.stats.booksHit;
+
+            // Fun title rank based on points
+            let rank = "Casual Lurker";
+            if (state.score >= 85) rank = "Supreme Moderator of the Basement";
+            else if (state.score >= 60) rank = "Legendary Caps-Lock Crusader";
+            else if (state.score >= 35) rank = "Certified Comment Section Menace";
+            else if (state.score >= 15) rank = "Rookie Forum Debater";
+            document.getElementById('rankSubtitle').textContent = `Rank: ${rank}`;
+
+            const modal = document.getElementById('gameOverModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function updateHUD() {
+            document.getElementById('scoreDisplay').textContent = state.score;
+            const secs = Math.ceil(state.timeLeft);
+            const m = Math.floor(secs / 60);
+            const s = secs % 60;
+            const timerEl = document.getElementById('timerDisplay');
+            timerEl.textContent = `${m}:${s < 10 ? '0' : ''}${s}`;
+
+            if (state.timeLeft <= 10) {
+                timerEl.classList.remove('text-emerald-400');
+                timerEl.classList.add('text-rose-400');
+            } else {
+                timerEl.classList.add('text-emerald-400');
+                timerEl.classList.remove('text-rose-400');
+            }
+        }
+
+        // ==========================================
+        // 6. ISOMETRIC RENDERING ENGINE
+        // ==========================================
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = window.innerWidth * dpr;
+            canvas.height = window.innerHeight * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function drawBasementFloorAndWalls() {
+            // 1. Concrete Basement Floor Tiles
+            for (let wx = 0; wx < WORLD_SIZE; wx++) {
+                for (let wy = 0; wy < WORLD_SIZE; wy++) {
+                    const p0 = worldToIso(wx, wy);
+                    const p1 = worldToIso(wx + 1, wy);
+                    const p2 = worldToIso(wx + 1, wy + 1);
+                    const p3 = worldToIso(wx, wy + 1);
+
+                    // Subtle checkerboard concrete tone
+                    const isAlt = (wx + wy) % 2 === 0;
+                    ctx.beginPath();
+                    ctx.moveTo(p0.x, p0.y);
+                    ctx.lineTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.lineTo(p3.x, p3.y);
+                    ctx.closePath();
+
+                    ctx.fillStyle = isAlt ? '#262b34' : '#21262e';
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            }
+
+            // 2. Basement Back Walls (North-West & North-East Cinderblock Walls)
+            const wallHeight = 105;
+            const cTop = worldToIso(0, 0);
+            const cRight = worldToIso(WORLD_SIZE, 0);
+            const cLeft = worldToIso(0, WORLD_SIZE);
+
+            // Left-back wall (x = 0, y = 0..WORLD_SIZE)
+            ctx.beginPath();
+            ctx.moveTo(cTop.x, cTop.y);
+            ctx.lineTo(cLeft.x, cLeft.y);
+            ctx.lineTo(cLeft.x, cLeft.y - wallHeight);
+            ctx.lineTo(cTop.x, cTop.y - wallHeight);
+            ctx.closePath();
+            ctx.fillStyle = '#333a47';
+            ctx.fill();
+            ctx.strokeStyle = '#1b1f27';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Right-back wall (x = 0..WORLD_SIZE, y = 0)
+            ctx.beginPath();
+            ctx.moveTo(cTop.x, cTop.y);
+            ctx.lineTo(cRight.x, cRight.y);
+            ctx.lineTo(cRight.x, cRight.y - wallHeight);
+            ctx.lineTo(cTop.x, cTop.y - wallHeight);
+            ctx.closePath();
+            ctx.fillStyle = '#2b313d';
+            ctx.fill();
+            ctx.strokeStyle = '#1b1f27';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Cinderblock horizontal mortar lines & basement high windows
+            ctx.strokeStyle = 'rgba(15, 18, 24, 0.45)';
+            ctx.lineWidth = 1.5;
+            for (let h = 22; h < wallHeight; h += 24) {
+                ctx.beginPath();
+                ctx.moveTo(cTop.x, cTop.y - h);
+                ctx.lineTo(cLeft.x, cLeft.y - h);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(cTop.x, cTop.y - h);
+                ctx.lineTo(cRight.x, cRight.y - h);
+                ctx.stroke();
+            }
+
+            // High basement egress windows letting in moonlight
+            [5, 13, 19].forEach(pos => {
+                const w1 = worldToIso(pos, 0);
+                const w2 = worldToIso(pos + 2.4, 0);
+                ctx.beginPath();
+                ctx.moveTo(w1.x, w1.y - 62);
+                ctx.lineTo(w2.x, w2.y - 62);
+                ctx.lineTo(w2.x, w2.y - 90);
+                ctx.lineTo(w1.x, w1.y - 90);
+                ctx.closePath();
+                ctx.fillStyle = '#38bdf828';
+                ctx.fill();
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+
+            // Basement Wooden Staircase against top-left wall
+            const stairBase = worldToIso(0.2, 6);
+            for (let step = 0; step < 6; step++) {
+                const sx = stairBase.x + step * 10;
+                const sy = stairBase.y - step * 14;
+                ctx.fillStyle = step % 2 === 0 ? '#784b2a' : '#633c20';
+                ctx.fillRect(sx, sy - 10, 38, 12);
+                ctx.strokeStyle = '#3e2412';
+                ctx.strokeRect(sx, sy - 10, 38, 12);
+            }
+        }
+
+        function drawBookHazard(book, time) {
+            const iso = worldToIso(book.x, book.y);
+            ctx.save();
+            ctx.translate(iso.x, iso.y);
+
+            // Subtle pulsing red danger halo so player can spot books clearly
+            const pulse = 0.5 + 0.5 * Math.sin(time * 5 + book.bobOffset);
+            ctx.beginPath();
+            ctx.ellipse(0, 2, 23 + pulse * 3, 12 + pulse * 1.5, 0, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(244, 63, 94, ${0.14 + pulse * 0.12})`;
+            ctx.fill();
+            ctx.strokeStyle = `rgba(251, 113, 133, ${0.4 + pulse * 0.3})`;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.rotate(book.angle);
+
+            // 3D Hardcover Book Bottom & Pages
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-14, -7, 28, 16);
+
+            // White page block
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(-12, -8, 24, 14);
+
+            // Colored hardcover top
+            ctx.fillStyle = book.color;
+            ctx.beginPath();
+            ctx.roundRect(-14, -10, 27, 14, 2);
+            ctx.fill();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            // Gold spine/cover detail lines
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(-10, -7, 16, 2);
+            ctx.fillRect(-10, -3, 11, 1.5);
+
+            ctx.restore();
+        }
+
+        function drawDecorProp(prop) {
+            const iso = worldToIso(prop.x, prop.y);
+            ctx.save();
+            ctx.translate(iso.x, iso.y);
+
+            if (prop.type === 'boxes') {
+                // Stacked cardboard moving boxes
+                ctx.fillStyle = '#92623a';
+                ctx.fillRect(-20, -24, 26, 24);
+                ctx.strokeStyle = '#452710';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(-20, -24, 26, 24);
+
+                ctx.fillStyle = '#b07948';
+                ctx.fillRect(-4, -18, 24, 20);
+                ctx.strokeRect(-4, -18, 24, 20);
+
+                // Packing tape
+                ctx.fillStyle = '#d6b38c';
+                ctx.fillRect(-10, -24, 6, 24);
+            } else if (prop.type === 'pizza') {
+                // Classic gamer basement pizza box
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.moveTo(0, -10);
+                ctx.lineTo(22, 0);
+                ctx.lineTo(0, 10);
+                ctx.lineTo(-22, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#64748b';
+                ctx.stroke();
+
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.arc(0, 0, 5, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (prop.type === 'pillar') {
+                // Basement support column
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(-12, -95, 24, 98);
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(-12, -95, 24, 98);
+            }
+
+            ctx.restore();
+        }
+
+        function drawComputerStation(comp, isNearest) {
+            const iso = worldToIso(comp.x, comp.y);
+            const isReady = comp.cooldown <= 0;
+
+            ctx.save();
+            ctx.translate(iso.x, iso.y);
+
+            // Ground highlight ring when ready and player is close
+            if (isReady && isNearest) {
+                ctx.beginPath();
+                ctx.ellipse(0, 8, 48, 25, 0, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+                ctx.fill();
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // Wooden Desk Table (Isometric diamond top + legs)
+            ctx.fillStyle = '#4a321f';
+            ctx.fillRect(-26, -6, 6, 22);
+            ctx.fillRect(20, -6, 6, 22);
+            ctx.fillRect(-3, 6, 6, 20);
+
+            // Desk Surface
+            ctx.beginPath();
+            ctx.moveTo(0, -24);
+            ctx.lineTo(36, -6);
+            ctx.lineTo(0, 12);
+            ctx.lineTo(-36, -6);
+            ctx.closePath();
+            ctx.fillStyle = '#7c5333';
+            ctx.fill();
+            ctx.strokeStyle = '#3b2312';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Desk thickness edge
+            ctx.beginPath();
+            ctx.moveTo(-36, -6);
+            ctx.lineTo(0, 12);
+            ctx.lineTo(36, -6);
+            ctx.lineTo(36, -1);
+            ctx.lineTo(0, 17);
+            ctx.lineTo(-36, -1);
+            ctx.closePath();
+            ctx.fillStyle = '#5c3b22';
+            ctx.fill();
+
+            // Beige Vintage Desktop PC Tower (Horizontal under/beside CRT)
+            ctx.fillStyle = '#d6d3c9';
+            ctx.fillRect(-22, -23, 34, 11);
+            ctx.strokeStyle = '#57534e';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(-22, -23, 34, 11);
+            // Floppy drive & power LED
+            ctx.fillStyle = '#292524';
+            ctx.fillRect(-16, -19, 12, 2.5);
+            ctx.fillStyle = isReady ? '#22c55e' : '#f59e0b';
+            ctx.fillRect(5, -19, 3, 3);
+
+            // Chunky Vintage CRT Monitor Housing
+            ctx.fillStyle = '#e7e5df';
+            ctx.beginPath();
+            ctx.roundRect(-20, -52, 32, 28, 4);
+            ctx.fill();
+            ctx.strokeStyle = '#44403c';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            // CRT Bezel & Glowing Glass Screen
+            ctx.fillStyle = '#292524';
+            ctx.beginPath();
+            ctx.roundRect(-16, -48, 24, 20, 2);
+            ctx.fill();
+
+            const flicker = 0.88 + 0.12 * Math.sin(comp.screenPhase);
+            if (isReady) {
+                // Bright cyan/green active CRT screen
+                ctx.fillStyle = isNearest ? '#38bdf8' : '#0ea5e9';
+                ctx.globalAlpha = flicker;
+                ctx.fillRect(-14, -46, 20, 16);
+                ctx.globalAlpha = 1;
+
+                // Simulated forum post lines on CRT
+                ctx.fillStyle = '#e0f2fe';
+                ctx.fillRect(-12, -43, 14, 2);
+                ctx.fillRect(-12, -39, 16, 2);
+                ctx.fillRect(-12, -35, 10, 2);
+
+                // Ambient glow cone
+                const grad = ctx.createRadialGradient(-4, -38, 2, -4, -38, 36);
+                grad.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
+                grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(-4, -38, 36, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                // Cooldown dim amber/red CRT screen
+                ctx.fillStyle = '#451a03';
+                ctx.fillRect(-14, -46, 20, 16);
+                ctx.fillStyle = '#f59e0b';
+                ctx.fillRect(-11, -39, 14 * (1 - comp.cooldown / comp.maxCooldown), 3);
+            }
+
+            // Keyboard in front of CRT
+            ctx.fillStyle = '#d6d3c9';
+            ctx.beginPath();
+            ctx.moveTo(-4, -5);
+            ctx.lineTo(14, 2);
+            ctx.lineTo(4, 7);
+            ctx.lineTo(-14, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#57534e';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // Floating Status Above Monitor (Cooldown Ring OR Action Prompt)
+            if (!isReady) {
+                const ratio = comp.cooldown / comp.maxCooldown;
+                ctx.save();
+                ctx.translate(-4, -70);
+
+                ctx.beginPath();
+                ctx.arc(0, 0, 13, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+                ctx.fill();
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(0, 0, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - ratio));
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = '800 10px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(comp.cooldown.toFixed(1), 0, 0.5);
+                ctx.restore();
+            } else if (isNearest && state.mode === 'PLAYING') {
+                // Floating prompt badge directly over the CRT
+                const bob = Math.sin(comp.screenPhase * 1.4) * 3;
+                ctx.save();
+                ctx.translate(-4, -76 + bob);
+
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+                ctx.beginPath();
+                ctx.roundRect(-64, -18, 128, 32, 8);
+                ctx.fill();
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = '800 9.5px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('[1] FB +1pt', 0, -5);
+
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillText('[2] GIBBERISH +5pts', 0, 7);
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * LOW-POLY CHARACTER RENDERER: "KURTISS"
+         * Matches the faceted 2D low-poly style:
+         * - Tan cowboy hat, glasses, goatee, earring
+         * - Black & gray work shirt with "Kurtiss" gold script & Subaru oval medallion
+         * - Yellow right wristband, black left watch, rings, blue jeans, brown boots
+         * - Full 2D walk cycle & rapid typing animations
+         */
+        function drawKurtiss() {
+            const p = state.player;
+            const iso = worldToIso(p.x, p.y);
+            const isTyping = p.typingTimer > 0;
+
+            ctx.save();
+            ctx.translate(iso.x, iso.y);
+
+            // Blink slightly if immune after book collision
+            if (p.bookImmunity > 0 && Math.floor(p.bookImmunity * 16) % 2 === 0) {
+                ctx.globalAlpha = 0.55;
+            }
+
+            // Ground shadow
+            ctx.beginPath();
+            ctx.ellipse(0, 4, 21, 10, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+            ctx.fill();
+
+            // Flip horizontally based on facing direction
+            ctx.scale(p.facing, 1);
+
+            // Walk cycle kinematics
+            const stride = p.isMoving ? Math.sin(p.walkCycle) : 0;
+            const liftL = p.isMoving ? Math.max(0, Math.cos(p.walkCycle)) * 6 : 0;
+            const liftR = p.isMoving ? Math.max(0, -Math.cos(p.walkCycle)) * 6 : 0;
+            const bodyBob = p.isMoving ? Math.abs(Math.sin(p.walkCycle)) * 3.5 : (isTyping ? Math.sin(p.typingTimer * 55) * 2 : 0);
+            const leanForward = isTyping ? 0.14 : (p.isMoving ? 0.05 : 0);
+
+            // 1. LEGS (Low-Poly Faceted Blue Jeans) & BROWN BOOTS
+            // Back/Left Leg
+            ctx.save();
+            ctx.translate(-6 + stride * 7, -34 - liftL);
+            // Jean leg polygon
+            ctx.fillStyle = '#25446b';
+            ctx.beginPath();
+            ctx.moveTo(-6, 0);
+            ctx.lineTo(6, 0);
+            ctx.lineTo(5, 28);
+            ctx.lineTo(-5, 28);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#14263d';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            // Low-poly Boot
+            ctx.fillStyle = '#7c4324';
+            ctx.beginPath();
+            ctx.moveTo(-5, 27);
+            ctx.lineTo(8, 27);
+            ctx.lineTo(11, 33);
+            ctx.lineTo(-6, 33);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // Front/Right Leg
+            ctx.save();
+            ctx.translate(6 - stride * 7, -34 - liftR);
+            ctx.fillStyle = '#335c8f';
+            ctx.beginPath();
+            ctx.moveTo(-6, 0);
+            ctx.lineTo(6, 0);
+            ctx.lineTo(5, 28);
+            ctx.lineTo(-5, 28);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#14263d';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            // Facet highlight on jeans
+            ctx.fillStyle = '#3f6fa8';
+            ctx.beginPath();
+            ctx.moveTo(0, 2);
+            ctx.lineTo(5, 14);
+            ctx.lineTo(0, 25);
+            ctx.closePath();
+            ctx.fill();
+
+            // Low-poly Brown Boot
+            ctx.fillStyle = '#96522c';
+            ctx.beginPath();
+            ctx.moveTo(-5, 27);
+            ctx.lineTo(9, 27);
+            ctx.lineTo(12, 33);
+            ctx.lineTo(-6, 33);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#3b1e0e';
+            ctx.stroke();
+            ctx.restore();
+
+            // Upper Body Group (with bob & typing lean)
+            ctx.save();
+            ctx.translate(0, -34 - bodyBob);
+            ctx.rotate(leanForward);
+
+            // 2. BACK ARM (Left Arm with Black Watch)
+            ctx.save();
+            ctx.translate(-14, -30);
+            const backArmAngle = isTyping
+                ? -0.95 + Math.sin(p.typingTimer * 65) * 0.35
+                : -0.22 - stride * 0.45;
+            ctx.rotate(backArmAngle);
+
+            // Gray/Black short sleeve
+            ctx.fillStyle = '#22252a';
+            ctx.beginPath();
+            ctx.moveTo(-5, 0);
+            ctx.lineTo(5, 0);
+            ctx.lineTo(6, 13);
+            ctx.lineTo(-6, 13);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#111317';
+            ctx.lineWidth = 1.3;
+            ctx.stroke();
+
+            // Forearm
+            ctx.fillStyle = '#dfb195';
+            ctx.beginPath();
+            ctx.moveTo(-4, 13);
+            ctx.lineTo(4, 13);
+            ctx.lineTo(3, 27);
+            ctx.lineTo(-3, 27);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Black Watch on Wrist
+            ctx.fillStyle = '#18181b';
+            ctx.fillRect(-4.5, 22, 9, 3.5);
+            ctx.restore();
+
+            // 3. TORSO (Black Work Shirt with Gray Shoulder Panels, "Kurtiss" Script & Subaru Medallion)
+            // Main Black Shirt Polygon
+            ctx.fillStyle = '#202328';
+            ctx.beginPath();
+            ctx.moveTo(-16, -34);
+            ctx.lineTo(16, -34);
+            ctx.lineTo(18, 2);
+            ctx.lineTo(-18, 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#0f1115';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+
+            // Low-poly Gray Shoulder Panels
+            ctx.fillStyle = '#8b929e';
+            ctx.beginPath();
+            ctx.moveTo(-16, -34);
+            ctx.lineTo(-6, -34);
+            ctx.lineTo(-11, -24);
+            ctx.lineTo(-17, -25);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(16, -34);
+            ctx.lineTo(6, -34);
+            ctx.lineTo(11, -24);
+            ctx.lineTo(17, -25);
+            ctx.closePath();
+            ctx.fill();
+
+            // Shirt center button placket
+            ctx.strokeStyle = '#373c45';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(1, -33);
+            ctx.lineTo(1, 1);
+            ctx.stroke();
+
+            // Gold/Orange "Kurtiss" Embroidered Name on Left Chest
+            ctx.save();
+            ctx.scale(p.facing, 1); // Keep text un-mirrored so "Kurtiss" is always readable!
+            ctx.fillStyle = '#f59e0b';
+            ctx.font = 'italic 700 6.5px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Kurtiss', p.facing === 1 ? 8 : -8, -21);
+            ctx.restore();
+
+            // Green/Yellow Lanyard & Large Subaru Oval Medallion
+            ctx.strokeStyle = '#16a34a';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(-5, -33);
+            ctx.lineTo(1, -17);
+            ctx.lineTo(6, -33);
+            ctx.stroke();
+
+            // Silver Oval Frame
+            ctx.fillStyle = '#cbd5e1';
+            ctx.beginPath();
+            ctx.ellipse(1, -14, 8.5, 5.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Subaru Blue Oval Interior
+            ctx.fillStyle = '#1d4ed8';
+            ctx.beginPath();
+            ctx.ellipse(1, -14, 7.2, 4.1, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Subaru Star Cluster (1 large 4-point star + 5 small stars)
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(-3.5, -15, 2.5, 2.5);
+            ctx.fillRect(0.5, -16, 1.5, 1.5);
+            ctx.fillRect(3.2, -15, 1.5, 1.5);
+            ctx.fillRect(1.2, -13, 1.5, 1.5);
+            ctx.fillRect(4.0, -13, 1.5, 1.5);
+
+            // 4. HEAD, GLASSES, GOATEE & FACETED COWBOY HAT
+            ctx.save();
+            ctx.translate(1, -36);
+            if (isTyping) {
+                ctx.rotate(Math.sin(p.typingTimer * 40) * 0.06);
+            }
+
+            // Faceted Jaw / Face
+            ctx.fillStyle = '#e7bca2';
+            ctx.beginPath();
+            ctx.moveTo(-8, -14);
+            ctx.lineTo(9, -14);
+            ctx.lineTo(10, -4);
+            ctx.lineTo(4, 3);
+            ctx.lineTo(-4, 3);
+            ctx.lineTo(-9, -4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#3f2a1d';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            // Small Hoop Earring
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.arc(-8.5, -5, 2, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Goatee & Mustache (Low-poly dark brown facets)
+            ctx.fillStyle = '#3b2b23';
+            ctx.beginPath();
+            ctx.moveTo(-1, -4);
+            ctx.lineTo(8, -4);
+            ctx.lineTo(7, 3);
+            ctx.lineTo(0, 3);
+            ctx.closePath();
+            ctx.fill();
+
+            // Rectangular Black Glasses
+            ctx.fillStyle = '#18181b';
+            ctx.fillRect(-2, -10, 6, 4);
+            ctx.fillRect(5, -10, 5.5, 4);
+            ctx.fillRect(-8, -9, 18, 1.5);
+            // Lens glare
+            ctx.fillStyle = '#93c5fd';
+            ctx.fillRect(-1, -9, 2, 2);
+            ctx.fillRect(6, -9, 2, 2);
+
+            // Low-Poly Faceted Tan Cowboy Hat
+            // Hat Brim
+            ctx.fillStyle = '#9c7c5c';
+            ctx.beginPath();
+            ctx.moveTo(-19, -14);
+            ctx.lineTo(-12, -11);
+            ctx.lineTo(13, -11);
+            ctx.lineTo(20, -15);
+            ctx.lineTo(14, -17);
+            ctx.lineTo(-14, -17);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#2e2116';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+
+            // Hat Crown (Faceted planes)
+            ctx.fillStyle = '#b3916e';
+            ctx.beginPath();
+            ctx.moveTo(-11, -14);
+            ctx.lineTo(-7, -25);
+            ctx.lineTo(0, -23);
+            ctx.lineTo(7, -25);
+            ctx.lineTo(11, -14);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Hat Shadow Facet
+            ctx.fillStyle = '#87694c';
+            ctx.beginPath();
+            ctx.moveTo(0, -23);
+            ctx.lineTo(7, -25);
+            ctx.lineTo(11, -14);
+            ctx.lineTo(1, -14);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore(); // End Head
+
+            // 5. FRONT ARM (Right Arm with Yellow Wristband & Gold Rings)
+            ctx.save();
+            ctx.translate(13, -30);
+            const frontArmAngle = isTyping
+                ? -1.1 + Math.cos(p.typingTimer * 65) * 0.35
+                : 0.22 + stride * 0.45;
+            ctx.rotate(frontArmAngle);
+
+            // Short sleeve
+            ctx.fillStyle = '#282c33';
+            ctx.beginPath();
+            ctx.moveTo(-5, 0);
+            ctx.lineTo(5, 0);
+            ctx.lineTo(6, 13);
+            ctx.lineTo(-6, 13);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#111317';
+            ctx.lineWidth = 1.3;
+            ctx.stroke();
+
+            // Forearm
+            ctx.fillStyle = '#e7bca2';
+            ctx.beginPath();
+            ctx.moveTo(-4, 13);
+            ctx.lineTo(4, 13);
+            ctx.lineTo(3, 27);
+            ctx.lineTo(-3, 27);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Bright Yellow Wristband
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(-4.2, 22, 8.4, 3.2);
+
+            // Gold Rings on Hand
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(-3, 26, 2.5, 2);
+            ctx.fillRect(1, 26, 2.5, 2);
+
+            ctx.restore(); // End Front Arm
+            ctx.restore(); // End Torso Group
+            ctx.restore(); // End Root Kurtiss
+        }
+
+        function drawMiniMap() {
+            const w = minimapCanvas.width;
+            const h = minimapCanvas.height;
+            miniCtx.clearRect(0, 0, w, h);
+
+            // Background
+            miniCtx.fillStyle = '#0f172a';
+            miniCtx.fillRect(0, 0, w, h);
+
+            const scale = w / WORLD_SIZE;
+
+            // Grid lines
+            miniCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+            miniCtx.lineWidth = 1;
+            for (let i = 4; i < WORLD_SIZE; i += 4) {
+                miniCtx.beginPath();
+                miniCtx.moveTo(i * scale, 0);
+                miniCtx.lineTo(i * scale, h);
+                miniCtx.stroke();
+
+                miniCtx.beginPath();
+                miniCtx.moveTo(0, i * scale);
+                miniCtx.lineTo(w, i * scale);
+                miniCtx.stroke();
+            }
+
+            // Books (Red squares)
+            for (const b of state.books) {
+                miniCtx.fillStyle = '#f43f5e';
+                miniCtx.fillRect(b.x * scale - 2, b.y * scale - 2, 4, 4);
+            }
+
+            // Computers (Green = Ready, Amber = Cooldown)
+            for (const c of state.computers) {
+                miniCtx.beginPath();
+                miniCtx.arc(c.x * scale, c.y * scale, 4, 0, Math.PI * 2);
+                miniCtx.fillStyle = c.cooldown <= 0 ? '#34d399' : '#f59e0b';
+                miniCtx.fill();
+            }
+
+            // Kurtiss Player Dot (Bright White/Sky Halo)
+            const px = state.player.x * scale;
+            const py = state.player.y * scale;
+            miniCtx.beginPath();
+            miniCtx.arc(px, py, 6, 0, Math.PI * 2);
+            miniCtx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+            miniCtx.fill();
+
+            miniCtx.beginPath();
+            miniCtx.arc(px, py, 3.5, 0, Math.PI * 2);
+            miniCtx.fillStyle = '#ffffff';
+            miniCtx.fill();
+        }
+
+        function render(time) {
+            const viewW = window.innerWidth;
+            const viewH = window.innerHeight;
+
+            ctx.fillStyle = '#111317';
+            ctx.fillRect(0, 0, viewW, viewH);
+
+            ctx.save();
+            // Center camera on Kurtiss + screen shake
+            let shakeX = 0;
+            let shakeY = 0;
+            if (state.screenShake > 0) {
+                shakeX = (Math.random() - 0.5) * 18 * (state.screenShake / 0.45);
+                shakeY = (Math.random() - 0.5) * 18 * (state.screenShake / 0.45);
+            }
+            ctx.translate(viewW * 0.5 - state.camera.x + shakeX, viewH * 0.54 - state.camera.y + shakeY);
+
+            // 1. Floor & Walls
+            drawBasementFloorAndWalls();
+
+            // 2. Floor Books (always rendered on floor layer beneath standing objects)
+            for (const book of state.books) {
+                drawBookHazard(book, time);
+            }
+
+            // 3. Depth-sorted 2.5D Render List (Painter's algorithm by wx + wy)
+            const nearestComp = getNearestReadyComputer();
+            const renderables = [];
+
+            for (const comp of state.computers) {
+                renderables.push({
+                    depth: comp.x + comp.y,
+                    draw: () => drawComputerStation(comp, nearestComp && nearestComp.id === comp.id)
+                });
+            }
+
+            for (const prop of state.decorProps) {
+                renderables.push({
+                    depth: prop.x + prop.y,
+                    draw: () => drawDecorProp(prop)
+                });
+            }
+
+            renderables.push({
+                depth: state.player.x + state.player.y,
+                draw: () => drawKurtiss()
+            });
+
+            renderables.sort((a, b) => a.depth - b.depth);
+            for (const item of renderables) {
+                item.draw();
+            }
+
+            // 4. Keystroke Particles
+            for (const p of state.particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.font = '800 12px "JetBrains Mono", monospace';
+                ctx.fillText(p.char, p.x, p.y);
+                ctx.restore();
+            }
+
+            // 5. Floating Score / Gibberish Popups
+            for (const ft of state.floatingTexts) {
+                ctx.save();
+                const alpha = Math.min(1, (ft.life / ft.maxLife) * 1.4);
+                ctx.globalAlpha = alpha;
+                ctx.font = `800 ${ft.size}px "Chakra Petch", sans-serif`;
+                ctx.textAlign = 'center';
+
+                // Crisp outline for readability
+                ctx.strokeStyle = '#090d16';
+                ctx.lineWidth = 4;
+                ctx.strokeText(ft.text, ft.x, ft.y);
+
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            }
+
+            ctx.restore();
+
+            // 6. Update Corner Mini-Map
+            drawMiniMap();
+        }
+
+        // ==========================================
+        // 7. INPUT LISTENERS & MAIN ANIMATION LOOP
+        // ==========================================
+        window.addEventListener('keydown', (e) => {
+            state.keys[e.code] = true;
+
+            if (state.mode === 'PLAYING') {
+                if (e.code === 'Digit1' || e.code === 'Numpad1') {
+                    triggerComputerAction('FB');
+                } else if (e.code === 'Digit2' || e.code === 'Numpad2') {
+                    triggerComputerAction('GIBBERISH');
+                }
+            } else if (state.mode === 'START' && (e.code === 'Enter' || e.code === 'Space')) {
+                resetGame(true);
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            state.keys[e.code] = false;
+        });
+
+        // Click / Tap on canvas to walk to location (or interact if clicking directly on nearby PC)
+        canvas.addEventListener('pointerdown', (e) => {
+            if (state.mode !== 'PLAYING') return;
+            sfx.init();
+            const rect = canvas.getBoundingClientRect();
+            const sx = e.clientX - rect.left;
+            const sy = e.clientY - rect.top;
+
+            const isoX = sx - window.innerWidth * 0.5 + state.camera.x;
+            const isoY = sy - window.innerHeight * 0.54 + state.camera.y;
+            const worldPt = isoToWorld(isoX, isoY);
+
+            state.targetPos = {
+                x: Math.max(1.2, Math.min(WORLD_SIZE - 1.2, worldPt.x)),
+                y: Math.max(1.2, Math.min(WORLD_SIZE - 1.2, worldPt.y))
+            };
+        });
+
+        // Action Bar Buttons
+        document.getElementById('btnCommentFB').addEventListener('click', (e) => {
+            e.stopPropagation();
+            triggerComputerAction('FB');
+        });
+        document.getElementById('btnPostGibberish').addEventListener('click', (e) => {
+            e.stopPropagation();
+            triggerComputerAction('GIBBERISH');
+        });
+
+        // Start & Try Again Buttons
+        document.getElementById('startBtn').addEventListener('click', () => resetGame(true));
+        document.getElementById('tryAgainBtn').addEventListener('click', () => resetGame(true));
+
+        // Mute Toggle
+        document.getElementById('muteBtn').addEventListener('click', () => {
+            sfx.init();
+            sfx.muted = !sfx.muted;
+            document.getElementById('muteBtn').textContent = sfx.muted ? '🔇' : '🔊';
+        });
+
+        // Mobile Touch D-Pad bindings
+        document.querySelectorAll('#touchControls button').forEach(btn => {
+            const dir = btn.dataset.dir;
+            const setDir = (active) => {
+                if (!active) {
+                    state.touchDir.x = 0;
+                    state.touchDir.y = 0;
+                    return;
+                }
+                if (dir === 'up') { state.touchDir.x = 0; state.touchDir.y = -1; }
+                if (dir === 'down') { state.touchDir.x = 0; state.touchDir.y = 1; }
+                if (dir === 'left') { state.touchDir.x = -1; state.touchDir.y = 0; }
+                if (dir === 'right') { state.touchDir.x = 1; state.touchDir.y = 0; }
+            };
+            btn.addEventListener('pointerdown', (e) => { e.stopPropagation(); setDir(true); });
+            btn.addEventListener('pointerup', (e) => { e.stopPropagation(); setDir(false); });
+            btn.addEventListener('pointerleave', () => setDir(false));
+        });
+
+        // Main Loop
+        let lastTimestamp = 0;
+        function gameLoop(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+            lastTimestamp = timestamp;
+
+            update(dt);
+            render(timestamp / 1000);
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            buildBasementWorld();
+            const isoStart = worldToIso(state.player.x, state.player.y);
+            state.camera.x = isoStart.x;
+            state.camera.y = isoStart.y;
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
