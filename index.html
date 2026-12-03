@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Kurtiss: Keyboard Warrior</title>
   <style>
     * {
@@ -10,32 +12,41 @@
       margin: 0;
       padding: 0;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
-    body {
+    html, body {
       background: #0d1117;
       color: #f0f6fc;
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       overflow: hidden;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
+      position: fixed;
+      inset: 0;
+      touch-action: none;
+      overscroll-behavior: none;
     }
 
     #gameCanvas {
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
+      cursor: pointer;
     }
 
     /* HUD */
     #hud {
       position: fixed;
-      top: 16px;
-      left: 16px;
-      right: 16px;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
+      gap: 10px;
       pointer-events: none;
       z-index: 10;
     }
@@ -44,21 +55,22 @@
       background: rgba(15, 20, 28, 0.88);
       border: 2px solid #2b3648;
       border-radius: 10px;
-      padding: 10px 18px;
+      padding: 8px 14px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
       backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
     }
 
     .hud-label {
-      font-size: 11px;
+      font-size: 10px;
       text-transform: uppercase;
-      letter-spacing: 1.5px;
+      letter-spacing: 1.2px;
       color: #8b949e;
       font-weight: 700;
     }
 
     .hud-value {
-      font-size: 32px;
+      font-size: clamp(22px, 5vw, 32px);
       font-weight: 900;
       line-height: 1.1;
       color: #58a6ff;
@@ -78,15 +90,15 @@
     /* Warning Toast */
     #warningBanner {
       position: fixed;
-      top: 96px;
+      top: calc(max(12px, env(safe-area-inset-top)) + 68px);
       left: 50%;
       transform: translateX(-50%) scale(0.9);
       background: #b91c1c;
       color: #ffffff;
       border: 3px solid #fca5a5;
-      padding: 14px 28px;
+      padding: 12px 22px;
       border-radius: 12px;
-      font-size: 26px;
+      font-size: clamp(18px, 4.5vw, 26px);
       font-weight: 900;
       letter-spacing: 0.5px;
       box-shadow: 0 12px 32px rgba(185, 28, 28, 0.65);
@@ -95,6 +107,7 @@
       transition: opacity 0.18s ease, transform 0.18s ease;
       z-index: 20;
       text-transform: uppercase;
+      white-space: nowrap;
     }
 
     #warningBanner.show {
@@ -102,27 +115,95 @@
       transform: translateX(-50%) scale(1);
     }
 
+    /* Thumb-Friendly Touch & Mouse Action Bar */
+    #actionBar {
+      position: fixed;
+      bottom: calc(max(14px, env(safe-area-inset-bottom)) + 34px);
+      left: max(12px, env(safe-area-inset-left));
+      right: 148px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      z-index: 18;
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    #actionBar.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .action-btn {
+      flex: 1 1 155px;
+      max-width: 240px;
+      min-height: 54px;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 800;
+      font-size: 14px;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      transition: transform 0.08s ease, filter 0.12s ease;
+      touch-action: manipulation;
+    }
+
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .action-btn.fb-btn {
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+      border: 2px solid #93c5fd;
+    }
+
+    .action-btn.gib-btn {
+      background: linear-gradient(135deg, #047857, #10b981);
+      border: 2px solid #6ee7b7;
+    }
+
+    .action-badge {
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
     /* Controls Footer */
     #controlsHint {
       position: fixed;
-      bottom: 14px;
-      left: 16px;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      left: max(12px, env(safe-area-inset-left));
+      right: 148px;
       background: rgba(15, 20, 28, 0.82);
       border: 1px solid #2b3648;
       border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 13px;
+      padding: 6px 12px;
+      font-size: 12px;
       color: #c9d1d9;
       pointer-events: none;
       z-index: 10;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     kbd {
       background: #21262d;
       border: 1px solid #484f58;
       border-radius: 4px;
-      padding: 2px 6px;
-      font-size: 12px;
+      padding: 1px 5px;
+      font-size: 11px;
       font-weight: 700;
       color: #f0f6fc;
     }
@@ -131,12 +212,14 @@
     .overlay {
       position: fixed;
       inset: 0;
-      background: rgba(9, 12, 18, 0.86);
+      background: rgba(9, 12, 18, 0.88);
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 16px;
       z-index: 50;
       backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
     }
 
     .overlay.hidden {
@@ -147,15 +230,17 @@
       background: #161b22;
       border: 2px solid #30363d;
       border-radius: 16px;
-      padding: 32px 36px;
+      padding: clamp(20px, 4vw, 32px);
       max-width: 520px;
-      width: 92%;
+      width: 100%;
+      max-height: 92dvh;
+      overflow-y: auto;
       text-align: center;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
     }
 
     .modal h1 {
-      font-size: 32px;
+      font-size: clamp(24px, 6vw, 32px);
       font-weight: 900;
       color: #f59e0b;
       margin-bottom: 8px;
@@ -164,9 +249,9 @@
 
     .modal p {
       color: #c9d1d9;
-      font-size: 15px;
+      font-size: 14px;
       line-height: 1.5;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
 
     .rules-list {
@@ -174,10 +259,10 @@
       background: #0d1117;
       border: 1px solid #2b3648;
       border-radius: 10px;
-      padding: 14px 18px;
-      margin-bottom: 22px;
-      font-size: 14px;
-      line-height: 1.65;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      line-height: 1.6;
       color: #e6edf3;
     }
 
@@ -190,13 +275,15 @@
       background: linear-gradient(135deg, #2563eb, #1d4ed8);
       color: #ffffff;
       border: 2px solid #60a5fa;
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 14px 32px;
+      min-height: 52px;
       font-size: 18px;
       font-weight: 800;
       cursor: pointer;
       letter-spacing: 0.5px;
       transition: transform 0.1s ease, filter 0.15s ease;
+      touch-action: manipulation;
     }
 
     .btn-primary:hover {
@@ -212,7 +299,23 @@
       font-size: 54px;
       font-weight: 900;
       color: #34d399;
-      margin: 12px 0;
+      margin: 10px 0;
+    }
+
+    @media (max-width: 600px) {
+      #actionBar {
+        right: 118px;
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 30px);
+      }
+      #controlsHint {
+        right: 118px;
+        font-size: 11px;
+      }
+      .action-btn {
+        min-height: 48px;
+        padding: 8px 10px;
+        font-size: 13px;
+      }
     }
   </style>
 </head>
@@ -222,11 +325,11 @@
   <!-- HUD -->
   <div id="hud">
     <div class="hud-panel">
-      <div class="hud-label">Keyboard Warrior Points</div>
+      <div class="hud-label">Warrior Points</div>
       <div class="hud-value" id="scoreVal">0</div>
     </div>
     <div class="hud-panel" style="text-align: right;">
-      <div class="hud-label">Time Remaining</div>
+      <div class="hud-label">Time Left</div>
       <div class="hud-value" id="timerVal">60.0s</div>
     </div>
   </div>
@@ -234,10 +337,21 @@
   <!-- Book Touch Warning -->
   <div id="warningBanner">No time to read a book!</div>
 
+  <!-- Thumb-Friendly Touch & Mouse Action Buttons -->
+  <div id="actionBar">
+    <button id="fbActionBtn" class="action-btn fb-btn" type="button">
+      <span>Comment on FB</span>
+      <span class="action-badge">[1] +1 pt</span>
+    </button>
+    <button id="gibActionBtn" class="action-btn gib-btn" type="button">
+      <span>Post Gibberish</span>
+      <span class="action-badge">[2] +5 pts</span>
+    </button>
+  </div>
+
   <!-- Controls Hint -->
   <div id="controlsHint">
-    Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> &nbsp;|&nbsp;
-    Near PC: <kbd>1</kbd> Comment on FB (+1) &nbsp; <kbd>2</kbd> Post Gibberish (+5)
+    Tap / Drag or <kbd>WASD</kbd>/<kbd>Arrows</kbd> to Move &nbsp;|&nbsp; Tap buttons or <kbd>1</kbd>/<kbd>2</kbd> at PC
   </div>
 
   <!-- Start Screen -->
@@ -246,8 +360,8 @@
       <h1>KURTISS: KEYBOARD WARRIOR</h1>
       <p>Roam the basement, fire up vintage CRT rigs, and dominate the rally group comments in 60 seconds.</p>
       <ul class="rules-list">
-        <li>Walk near any active CRT computer station to unlock actions.</li>
-        <li>Press <strong>[1]</strong> to <em>Comment on FB</em> (<strong>+1 pt</strong>) or <strong>[2]</strong> to <em>Post Gibberish</em> about Subarus (<strong>+5 pts</strong>).</li>
+        <li><strong>Move:</strong> Tap/click anywhere on the floor, hold &amp; drag to steer, or use <kbd>WASD</kbd> / <kbd>Arrows</kbd>.</li>
+        <li><strong>Post:</strong> Walk up to (or tap) any active CRT station, then tap <em>Comment on FB</em> (<strong>+1 pt</strong>) or <em>Post Gibberish</em> (<strong>+5 pts</strong>).</li>
         <li>Used PCs enter a <strong>5-second cooldown</strong>—keep moving to fresh stations!</li>
         <li><strong>Avoid the books on the floor!</strong> Touching one resets your score to <strong>0</strong>.</li>
       </ul>
@@ -276,6 +390,9 @@
       const scoreValEl = document.getElementById('scoreVal');
       const timerValEl = document.getElementById('timerVal');
       const warningBannerEl = document.getElementById('warningBanner');
+      const actionBarEl = document.getElementById('actionBar');
+      const fbActionBtn = document.getElementById('fbActionBtn');
+      const gibActionBtn = document.getElementById('gibActionBtn');
       const startOverlay = document.getElementById('startOverlay');
       const gameOverOverlay = document.getElementById('gameOverOverlay');
       const finalScoreText = document.getElementById('finalScoreText');
@@ -299,20 +416,27 @@
         "plokijuhy!! UEL HEADERS SUBIE RUMBLE BEST SOUND ON EARTH!!"
       ];
 
-      // Audio Synthesizer (Web Audio API)
+      // Audio Synthesizer (Web Audio API with iOS/Android unlock)
       let audioCtx = null;
 
       function initAudio() {
-        if (!audioCtx) {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          if (AudioContextClass) {
-            audioCtx = new AudioContextClass();
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) {
+              audioCtx = new AudioContextClass();
+            }
           }
-        }
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume().catch(() => {});
-        }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+        } catch (e) {}
       }
+
+      // Global audio unlock on any first user interaction (essential for iOS Safari)
+      ['pointerdown', 'touchstart', 'keydown'].forEach((evt) => {
+        window.addEventListener(evt, initAudio, { passive: true });
+      });
 
       function playKeyClicks(count = 6, highPitch = false) {
         if (!audioCtx) return;
@@ -348,15 +472,39 @@
         osc.stop(now + 0.46);
       }
 
-      // World & Isometric Constants
+      // World & Isometric Projection Constants
       const WORLD_SIZE = 1500;
       const TILE_W = 96;
       const TILE_H = 48;
+      const SCALE_X = TILE_W / 100;
+      const SCALE_Y = TILE_H / 100;
 
       function worldToIso(wx, wy) {
         return {
-          x: (wx - wy) * (TILE_W / 100),
-          y: (wx + wy) * (TILE_H / 100)
+          x: (wx - wy) * SCALE_X,
+          y: (wx + wy) * SCALE_Y
+        };
+      }
+
+      function isoToWorld(ix, iy) {
+        const a = ix / SCALE_X; // wx - wy
+        const b = iy / SCALE_Y; // wx + wy
+        return {
+          x: (a + b) * 0.5,
+          y: (b - a) * 0.5
+        };
+      }
+
+      function screenToWorld(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = clientX - rect.left;
+        const sy = clientY - rect.top;
+        const ix = sx - canvas.width / 2 + camera.x;
+        const iy = sy - canvas.height / 2 + camera.y;
+        const w = isoToWorld(ix, iy);
+        return {
+          x: Math.max(45, Math.min(WORLD_SIZE - 45, w.x)),
+          y: Math.max(45, Math.min(WORLD_SIZE - 45, w.y))
         };
       }
 
@@ -370,17 +518,27 @@
       const player = {
         x: WORLD_SIZE / 2,
         y: WORLD_SIZE / 2,
-        speed: 310,
+        speed: 315,
         facing: 1, // 1 right, -1 left
         walkPhase: 0,
         typingTimer: 0,
         isMoving: false
       };
 
+      // Pointer / Touch Navigation State
+      const pointerNav = {
+        isDown: false,
+        pointerId: null,
+        targetX: null,
+        targetY: null,
+        pulsePhase: 0
+      };
+
       const keys = {};
       let computers = [];
       let books = [];
       let floatingPopups = [];
+      let promptHitboxes = { fb: null, gib: null };
       let camera = { x: 0, y: 0 };
 
       function generateLevel() {
@@ -462,7 +620,13 @@
         player.y = WORLD_SIZE / 2;
         player.typingTimer = 0;
         player.walkPhase = 0;
+        pointerNav.isDown = false;
+        pointerNav.pointerId = null;
+        pointerNav.targetX = null;
+        pointerNav.targetY = null;
+
         warningBannerEl.classList.remove('show');
+        actionBarEl.classList.remove('visible');
         scoreValEl.textContent = '0';
         timerValEl.textContent = '60.0s';
         timerValEl.classList.remove('urgent');
@@ -476,13 +640,16 @@
 
       function endGame() {
         gameState = 'GAMEOVER';
+        pointerNav.isDown = false;
+        pointerNav.targetX = null;
+        actionBarEl.classList.remove('visible');
         finalScoreText.textContent = score;
         gameOverOverlay.classList.remove('hidden');
       }
 
       function getNearestReadyComputer() {
         let nearest = null;
-        let bestDist = 115;
+        let bestDist = 120;
         for (const comp of computers) {
           const d = Math.hypot(player.x - comp.x, player.y - comp.y);
           if (d < bestDist) {
@@ -501,6 +668,8 @@
         comp.cooldown = 5.0;
         player.typingTimer = 0.75;
         player.facing = comp.x >= player.x ? 1 : -1;
+        pointerNav.targetX = null;
+        pointerNav.targetY = null;
 
         if (type === 'FB') {
           score += 1;
@@ -531,10 +700,90 @@
         scoreValEl.textContent = score;
       }
 
-      // Event Listeners
+      // Button Listeners (Mouse + Touch)
       startBtn.addEventListener('click', startGame);
       restartBtn.addEventListener('click', startGame);
 
+      fbActionBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        interactWithComputer('FB');
+      });
+
+      gibActionBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        interactWithComputer('GIBBERISH');
+      });
+
+      // Canvas Pointer Controls (Unified Mouse + iOS/Android Touch)
+      function isInsideRect(x, y, rect) {
+        return rect && x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (gameState !== 'PLAYING') return;
+        e.preventDefault();
+        initAudio();
+
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+
+        // 1. Check if user tapped directly on the floating station prompt buttons
+        if (isInsideRect(sx, sy, promptHitboxes.fb)) {
+          interactWithComputer('FB');
+          return;
+        }
+        if (isInsideRect(sx, sy, promptHitboxes.gib)) {
+          interactWithComputer('GIBBERISH');
+          return;
+        }
+
+        // 2. Check if user tapped directly on a CRT computer station
+        const worldPos = screenToWorld(e.clientX, e.clientY);
+        let clickedComp = null;
+        for (const comp of computers) {
+          if (Math.hypot(worldPos.x - comp.x, worldPos.y - comp.y) < 72) {
+            clickedComp = comp;
+            break;
+          }
+        }
+
+        pointerNav.isDown = true;
+        pointerNav.pointerId = e.pointerId;
+        if (canvas.setPointerCapture) {
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+
+        if (clickedComp) {
+          // Walk cleanly to a spot just in front/beside the desk so Kurtiss doesn't stand inside it
+          const angleFromComp = Math.atan2(player.y - clickedComp.y, player.x - clickedComp.x);
+          pointerNav.targetX = Math.max(45, Math.min(WORLD_SIZE - 45, clickedComp.x + Math.cos(angleFromComp) * 65));
+          pointerNav.targetY = Math.max(45, Math.min(WORLD_SIZE - 45, clickedComp.y + Math.sin(angleFromComp) * 65));
+        } else {
+          pointerNav.targetX = worldPos.x;
+          pointerNav.targetY = worldPos.y;
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!pointerNav.isDown || e.pointerId !== pointerNav.pointerId || gameState !== 'PLAYING') return;
+        e.preventDefault();
+        const worldPos = screenToWorld(e.clientX, e.clientY);
+        pointerNav.targetX = worldPos.x;
+        pointerNav.targetY = worldPos.y;
+      });
+
+      function releasePointer(e) {
+        if (e.pointerId === pointerNav.pointerId) {
+          pointerNav.isDown = false;
+          pointerNav.pointerId = null;
+        }
+      }
+
+      canvas.addEventListener('pointerup', releasePointer);
+      canvas.addEventListener('pointercancel', releasePointer);
+
+      // Keyboard Controls
       window.addEventListener('keydown', (e) => {
         keys[e.code] = true;
 
@@ -592,7 +841,9 @@
           bookCooldown -= dt;
         }
 
-        // Player Movement (Screen-aligned isometric controls)
+        pointerNav.pulsePhase += dt * 7;
+
+        // Check Keyboard Input First
         let sx = 0;
         let sy = 0;
         if (keys['KeyW'] || keys['ArrowUp']) sy -= 1;
@@ -601,11 +852,14 @@
         if (keys['KeyD'] || keys['ArrowRight']) sx += 1;
 
         if (sx !== 0 || sy !== 0) {
+          // Keyboard overrides active tap waypoint
+          pointerNav.targetX = null;
+          pointerNav.targetY = null;
+
           const len = Math.hypot(sx, sy);
           sx /= len;
           sy /= len;
 
-          // Convert screen direction to isometric world axes
           const wx = (sx + sy * 1.4) * 0.72;
           const wy = (sy * 1.4 - sx) * 0.72;
           const wLen = Math.hypot(wx, wy) || 1;
@@ -613,18 +867,44 @@
           player.x += (wx / wLen) * player.speed * dt;
           player.y += (wy / wLen) * player.speed * dt;
 
-          player.x = Math.max(45, Math.min(WORLD_SIZE - 45, player.x));
-          player.y = Math.max(45, Math.min(WORLD_SIZE - 45, player.y));
-
           if (sx > 0.1) player.facing = 1;
           if (sx < -0.1) player.facing = -1;
 
           player.isMoving = true;
           player.walkPhase += dt * 13;
+        } else if (pointerNav.targetX !== null && pointerNav.targetY !== null) {
+          // Pointer / Touch Tap-to-Move & Hold-to-Steer
+          const dx = pointerNav.targetX - player.x;
+          const dy = pointerNav.targetY - player.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist > 10) {
+            const moveStep = Math.min(dist, player.speed * dt);
+            player.x += (dx / dist) * moveStep;
+            player.y += (dy / dist) * moveStep;
+
+            // Determine screen-space facing from isometric delta
+            const isoDx = dx - dy;
+            if (isoDx > 2) player.facing = 1;
+            if (isoDx < -2) player.facing = -1;
+
+            player.isMoving = true;
+            player.walkPhase += dt * 13;
+          } else {
+            player.isMoving = false;
+            player.walkPhase = 0;
+            if (!pointerNav.isDown) {
+              pointerNav.targetX = null;
+              pointerNav.targetY = null;
+            }
+          }
         } else {
           player.isMoving = false;
           player.walkPhase = 0;
         }
+
+        player.x = Math.max(45, Math.min(WORLD_SIZE - 45, player.x));
+        player.y = Math.max(45, Math.min(WORLD_SIZE - 45, player.y));
 
         if (player.typingTimer > 0) {
           player.typingTimer -= dt;
@@ -636,6 +916,14 @@
             comp.cooldown = Math.max(0, comp.cooldown - dt);
           }
           comp.screenGlow += dt * 4;
+        }
+
+        // Show/Hide Thumb-Friendly Action Bar when near a ready computer
+        const nearestComp = getNearestReadyComputer();
+        if (nearestComp && nearestComp.cooldown <= 0) {
+          actionBarEl.classList.add('visible');
+        } else {
+          actionBarEl.classList.remove('visible');
         }
 
         // Book Hazard Collision
@@ -661,7 +949,7 @@
           }
         }
 
-        // Camera follow
+        // Smooth Camera Follow
         const pIso = worldToIso(player.x, player.y);
         camera.x += (pIso.x - camera.x) * Math.min(1, dt * 8);
         camera.y += (pIso.y - camera.y) * Math.min(1, dt * 8);
@@ -710,7 +998,7 @@
           ctx.stroke();
         }
 
-        // Back Cinderblock Walls (Top-Left & Top-Right edges)
+        // Back Cinderblock Walls
         const wallH = 95;
         ctx.fillStyle = '#374151';
         ctx.beginPath();
@@ -742,6 +1030,19 @@
         ctx.lineTo(c3.x, c3.y);
         ctx.stroke();
 
+        // Tap / Click Destination Waypoint Ring
+        if (pointerNav.targetX !== null && pointerNav.targetY !== null && gameState === 'PLAYING') {
+          const tIso = worldToIso(pointerNav.targetX, pointerNav.targetY);
+          const pulse = 1 + Math.sin(pointerNav.pulsePhase) * 0.16;
+          ctx.beginPath();
+          ctx.ellipse(tIso.x, tIso.y, 24 * pulse, 12 * pulse, 0, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(96, 165, 250, 0.2)';
+          ctx.fill();
+          ctx.strokeStyle = '#60a5fa';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
         ctx.restore();
       }
 
@@ -751,11 +1052,9 @@
         ctx.translate(pos.x, pos.y);
         ctx.rotate(book.angle);
 
-        // Shadow
         ctx.fillStyle = 'rgba(0,0,0,0.45)';
         ctx.fillRect(-16, -9, 34, 22);
 
-        // Book Cover
         ctx.fillStyle = book.color;
         ctx.strokeStyle = '#111827';
         ctx.lineWidth = 1.5;
@@ -764,11 +1063,9 @@
         ctx.fill();
         ctx.stroke();
 
-        // White Page Edges
         ctx.fillStyle = '#f3f4f6';
         ctx.fillRect(-14, 6, 28, 3);
 
-        // Title Stripe
         ctx.fillStyle = '#fbbf24';
         ctx.fillRect(-10, -7, 20, 3);
 
@@ -786,9 +1083,9 @@
         if (ready) {
           ctx.beginPath();
           ctx.ellipse(0, 10, 68, 34, 0, 0, Math.PI * 2);
-          ctx.fillStyle = isNearest ? 'rgba(52, 211, 153, 0.22)' : 'rgba(59, 130, 246, 0.1)';
+          ctx.fillStyle = isNearest ? 'rgba(52, 211, 153, 0.24)' : 'rgba(59, 130, 246, 0.12)';
           ctx.fill();
-          ctx.strokeStyle = isNearest ? '#34d399' : 'rgba(96, 165, 250, 0.45)';
+          ctx.strokeStyle = isNearest ? '#34d399' : 'rgba(96, 165, 250, 0.5)';
           ctx.lineWidth = isNearest ? 2.5 : 1.5;
           ctx.stroke();
         }
@@ -812,7 +1109,7 @@
         ctx.fill();
         ctx.stroke();
 
-        // Desk Front Thickness
+        // Desk Thickness
         ctx.fillStyle = '#5c280b';
         ctx.beginPath();
         ctx.moveTo(-48, 4);
@@ -851,14 +1148,12 @@
         ctx.fillRect(-20, -38, 26, 19);
 
         if (ready) {
-          // Mini FB UI lines on CRT
           ctx.fillStyle = '#93c5fd';
           ctx.fillRect(-17, -34, 18, 3);
           ctx.fillStyle = '#e0f2fe';
           ctx.fillRect(-17, -28, 20, 2);
           ctx.fillRect(-17, -24, 14, 2);
         } else {
-          // Cooldown Bar above monitor
           const pct = comp.cooldown / 5.0;
           ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
           ctx.fillRect(-24, -56, 48, 8);
@@ -899,7 +1194,6 @@
         ctx.translate(0, -bob);
         ctx.scale(player.facing, 1);
 
-        // Legs (Blue Jeans - Low Poly Facets)
         // Back Leg
         ctx.fillStyle = '#1e3a5f';
         ctx.strokeStyle = '#0f172a';
@@ -938,7 +1232,7 @@
         ctx.fill();
         ctx.stroke();
 
-        // Torso (Black Dickies-style Work Shirt with Gray Shoulder Panels)
+        // Torso (Black Dickies-style Work Shirt)
         ctx.fillStyle = '#18181b';
         ctx.beginPath();
         ctx.moveTo(-16, -64);
@@ -969,7 +1263,7 @@
 
         // Gold Script "Kurtiss" on Shirt Chest
         ctx.save();
-        ctx.scale(player.facing, 1); // Keep text readable regardless of facing
+        ctx.scale(player.facing, 1);
         ctx.fillStyle = '#f59e0b';
         ctx.font = 'italic bold 7px Georgia, serif';
         ctx.textAlign = 'center';
@@ -985,7 +1279,6 @@
         ctx.lineTo(5, -63);
         ctx.stroke();
 
-        // Subaru Medallion
         ctx.fillStyle = '#1d4ed8';
         ctx.strokeStyle = '#e5e7eb';
         ctx.lineWidth = 1.2;
@@ -993,7 +1286,7 @@
         ctx.ellipse(0, -44, 7.5, 4.5, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        // Stars glints
+
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(-3.5, -45, 2, 2);
         ctx.fillRect(1, -45.5, 1.5, 1.5);
@@ -1011,7 +1304,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Goatee
         ctx.fillStyle = '#4b3621';
         ctx.beginPath();
         ctx.moveTo(-4, -71);
@@ -1031,7 +1323,6 @@
         ctx.fillStyle = '#a8896c';
         ctx.strokeStyle = '#452c1e';
         ctx.lineWidth = 1.5;
-        // Hat Brim
         ctx.beginPath();
         ctx.moveTo(-21, -83);
         ctx.quadraticCurveTo(0, -79, 21, -83);
@@ -1041,7 +1332,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // Hat Crown
         ctx.fillStyle = '#967659';
         ctx.beginPath();
         ctx.moveTo(-11, -84);
@@ -1053,7 +1343,7 @@
         ctx.fill();
         ctx.stroke();
 
-        // Front Arm + Yellow Wristband / Watch
+        // Front Arm + Yellow Wristband
         ctx.save();
         ctx.translate(14, -58);
         if (isTyping) {
@@ -1061,15 +1351,14 @@
         } else {
           ctx.rotate(-swing * 0.04);
         }
-        // Sleeve
         ctx.fillStyle = '#18181b';
         ctx.fillRect(-4, 0, 9, 13);
         ctx.strokeRect(-4, 0, 9, 13);
-        // Forearm
+
         ctx.fillStyle = '#e5b899';
         ctx.fillRect(-3, 13, 7, 13);
         ctx.strokeRect(-3, 13, 7, 13);
-        // Yellow Wristband
+
         ctx.fillStyle = '#facc15';
         ctx.fillRect(-3.5, 21, 8, 3);
         ctx.restore();
@@ -1078,31 +1367,64 @@
       }
 
       function drawPromptAndPopups(nearestComp) {
-        ctx.save();
-        ctx.translate(canvas.width / 2 - camera.x, canvas.height / 2 - camera.y);
+        promptHitboxes.fb = null;
+        promptHitboxes.gib = null;
 
-        // Interactive Prompt over Nearest Ready Computer
+        const offsetX = canvas.width / 2 - camera.x;
+        const offsetY = canvas.height / 2 - camera.y;
+
+        ctx.save();
+        ctx.translate(offsetX, offsetY);
+
+        // Interactive Clickable/Tappable Prompt over Nearest Ready Computer
         if (nearestComp && nearestComp.cooldown <= 0 && gameState === 'PLAYING') {
           const pos = worldToIso(nearestComp.x, nearestComp.y);
           const boxW = 248;
-          const boxH = 56;
+          const boxH = 66;
           const bx = pos.x - boxW / 2;
-          const by = pos.y - 118;
+          const by = pos.y - 128;
 
           ctx.fillStyle = 'rgba(13, 17, 23, 0.94)';
           ctx.strokeStyle = '#34d399';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.roundRect(bx, by, boxW, boxH, 8);
+          ctx.roundRect(bx, by, boxW, boxH, 10);
           ctx.fill();
           ctx.stroke();
+
+          // Option 1 Pill
+          ctx.fillStyle = 'rgba(37, 99, 235, 0.28)';
+          ctx.beginPath();
+          ctx.roundRect(bx + 6, by + 6, boxW - 12, 25, 6);
+          ctx.fill();
 
           ctx.font = 'bold 13px system-ui, sans-serif';
           ctx.textAlign = 'left';
           ctx.fillStyle = '#93c5fd';
-          ctx.fillText('[1] Comment on FB (+1 pt)', bx + 14, by + 22);
+          ctx.fillText('[1] Comment on FB (+1 pt)', bx + 14, by + 23);
+
+          // Option 2 Pill
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+          ctx.beginPath();
+          ctx.roundRect(bx + 6, by + 35, boxW - 12, 25, 6);
+          ctx.fill();
+
           ctx.fillStyle = '#6ee7b7';
-          ctx.fillText('[2] Post Gibberish (+5 pts)', bx + 14, by + 43);
+          ctx.fillText('[2] Post Gibberish (+5 pts)', bx + 14, by + 52);
+
+          // Save screen-space hitboxes for direct mouse/touch tapping
+          promptHitboxes.fb = {
+            x: bx + offsetX + 6,
+            y: by + offsetY + 6,
+            w: boxW - 12,
+            h: 25
+          };
+          promptHitboxes.gib = {
+            x: bx + offsetX + 6,
+            y: by + offsetY + 35,
+            w: boxW - 12,
+            h: 25
+          };
         }
 
         // Floating Post Speech Bubbles
@@ -1139,8 +1461,9 @@
       }
 
       function drawMinimap() {
-        const mapSize = 136;
-        const pad = 16;
+        const isSmall = canvas.width <= 600;
+        const mapSize = isSmall ? 96 : 124;
+        const pad = 12;
         const mx = canvas.width - mapSize - pad;
         const my = canvas.height - mapSize - pad;
 
@@ -1167,7 +1490,7 @@
           const cy = my + (c.y / WORLD_SIZE) * mapSize;
           ctx.fillStyle = c.cooldown <= 0 ? '#34d399' : '#f59e0b';
           ctx.beginPath();
-          ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+          ctx.arc(cx, cy, 3.8, 0, Math.PI * 2);
           ctx.fill();
         }
 
@@ -1176,7 +1499,7 @@
         const py = my + (player.y / WORLD_SIZE) * mapSize;
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.arc(px, py, 4.2, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.restore();
@@ -1190,12 +1513,10 @@
         ctx.save();
         ctx.translate(canvas.width / 2 - camera.x, canvas.height / 2 - camera.y);
 
-        // Draw floor books first
         for (const book of books) {
           drawBook(book);
         }
 
-        // Depth-sort computers and Kurtiss by isometric Y (wx + wy)
         const renderables = [
           { depth: player.x + player.y, draw: () => drawLowPolyKurtiss() }
         ];
