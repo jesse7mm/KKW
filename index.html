@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Kurtiss: Keyboard Warrior</title>
+  <title>Rally Group: Keyboard Warrior</title>
   <style>
     * {
       box-sizing: border-box;
@@ -357,7 +357,7 @@
   <!-- Start Screen -->
   <div id="startOverlay" class="overlay">
     <div class="modal">
-      <h1>KURTISS: KEYBOARD WARRIOR</h1>
+      <h1>RALLY GROUP: KEYBOARD WARRIOR</h1>
       <p>Roam the basement, fire up vintage CRT rigs, and dominate the rally group comments in 60 seconds.</p>
       <ul class="rules-list">
         <li><strong>Move:</strong> Tap/click anywhere on the floor, hold &amp; drag to steer, or use <kbd>WASD</kbd> / <kbd>Arrows</kbd>.</li>
@@ -402,10 +402,11 @@
       // Custom Post Text Pools
       const FB_COMMENTS = [
         "rally group should be paused!",
-        "rally group is 10 years of junk!",
-        "my subie blew a gasket!",
-        "my sh1tbox needs stickerz!",
-        "t4te m0rgan banned me!"
+        "who unpaused this 10 years of junk?!",
+        "make g4mbler sh1tty again!",
+        "I can't handle all thez new ppl!",
+        "t4te m0rgan eatz meow mix!",
+        "this hole place sold out to corporates!"
       ];
 
       const SUBARU_GIBBERISH = [
@@ -413,7 +414,8 @@
         "ghjkl;; SUBARU RALLY PEDIGREE UNDEFEATED WRC GOLD WHEELS!!",
         "qwertyuiop HEADGASKETS ARE A FEATURE NOT A FLAW SUBIE GANG!!",
         "zxcvbnm!! TURBO SPOOL BOV PSSSHHH SUBARU SUPERIORITY 4EVER!!",
-        "plokijuhy!! UEL HEADERS SUBIE RUMBLE BEST SOUND ON EARTH!!"
+        "plokijuhy!! UEL HEADERS SUBIE RUMBLE BEST SOUND ON EARTH!!",
+        "mnbvcxz;; WRX STI WORLD RALLY BLUE SUBARU SUPREMACY!!"
       ];
 
       // Audio Synthesizer (Web Audio API with iOS/Android unlock)
@@ -430,81 +432,67 @@
           if (audioCtx && audioCtx.state === 'suspended') {
             audioCtx.resume().catch(() => {});
           }
-        } catch (e) {}
+        } catch (err) {
+          // Ignore audio initialization errors if blocked
+        }
       }
-
-      // Global audio unlock on any first user interaction (essential for iOS Safari)
-      ['pointerdown', 'touchstart', 'keydown'].forEach((evt) => {
-        window.addEventListener(evt, initAudio, { passive: true });
-      });
 
       function playKeyClicks(count = 6, highPitch = false) {
         if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        for (let i = 0; i < count; i++) {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'square';
-          const baseFreq = highPitch ? 520 + Math.random() * 340 : 320 + Math.random() * 180;
-          osc.frequency.setValueAtTime(baseFreq, now + i * 0.045);
-          gain.gain.setValueAtTime(0.06, now + i * 0.045);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.035);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + i * 0.045);
-          osc.stop(now + i * 0.045 + 0.04);
-        }
+        try {
+          const now = audioCtx.currentTime;
+          for (let i = 0; i < count; i++) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'square';
+            const baseFreq = highPitch ? 520 + Math.random() * 340 : 320 + Math.random() * 180;
+            osc.frequency.setValueAtTime(baseFreq, now + i * 0.045);
+            gain.gain.setValueAtTime(0.06, now + i * 0.045);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.035);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.045);
+            osc.stop(now + i * 0.045 + 0.04);
+          }
+        } catch (err) {}
       }
 
       function playBookPenaltySound() {
         if (!audioCtx) return;
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(210, now);
-        osc.frequency.linearRampToValueAtTime(75, now + 0.42);
-        gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.46);
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.linearRampToValueAtTime(75, now + 0.42);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.46);
+        } catch (err) {}
       }
 
-      // World & Isometric Projection Constants
+      // World & Isometric Constants
       const WORLD_SIZE = 1500;
       const TILE_W = 96;
       const TILE_H = 48;
-      const SCALE_X = TILE_W / 100;
-      const SCALE_Y = TILE_H / 100;
 
       function worldToIso(wx, wy) {
         return {
-          x: (wx - wy) * SCALE_X,
-          y: (wx + wy) * SCALE_Y
+          x: (wx - wy) * (TILE_W / 100),
+          y: (wx + wy) * (TILE_H / 100)
         };
       }
 
       function isoToWorld(ix, iy) {
-        const a = ix / SCALE_X; // wx - wy
-        const b = iy / SCALE_Y; // wx + wy
+        const halfA = ix / (TILE_W / 100);
+        const halfB = iy / (TILE_H / 100);
         return {
-          x: (a + b) * 0.5,
-          y: (b - a) * 0.5
-        };
-      }
-
-      function screenToWorld(clientX, clientY) {
-        const rect = canvas.getBoundingClientRect();
-        const sx = clientX - rect.left;
-        const sy = clientY - rect.top;
-        const ix = sx - canvas.width / 2 + camera.x;
-        const iy = sy - canvas.height / 2 + camera.y;
-        const w = isoToWorld(ix, iy);
-        return {
-          x: Math.max(45, Math.min(WORLD_SIZE - 45, w.x)),
-          y: Math.max(45, Math.min(WORLD_SIZE - 45, w.y))
+          x: (halfA + halfB) * 0.5,
+          y: (halfB - halfA) * 0.5
         };
       }
 
@@ -514,6 +502,8 @@
       let timeLeft = 60.0;
       let warningTimer = 0;
       let bookCooldown = 0;
+      let screenShakeTimer = 0;
+      let screenShakeIntensity = 0;
 
       const player = {
         x: WORLD_SIZE / 2,
@@ -522,6 +512,7 @@
         facing: 1, // 1 right, -1 left
         walkPhase: 0,
         typingTimer: 0,
+        hurtTimer: 0,
         isMoving: false
       };
 
@@ -531,15 +522,15 @@
         pointerId: null,
         targetX: null,
         targetY: null,
-        pulsePhase: 0
+        markerPulse: 0
       };
 
       const keys = {};
       let computers = [];
       let books = [];
       let floatingPopups = [];
-      let promptHitboxes = { fb: null, gib: null };
       let camera = { x: 0, y: 0 };
+      let promptBounds = null;
 
       function generateLevel() {
         computers = [];
@@ -616,9 +607,12 @@
         timeLeft = 60.0;
         warningTimer = 0;
         bookCooldown = 0;
+        screenShakeTimer = 0;
+        screenShakeIntensity = 0;
         player.x = WORLD_SIZE / 2;
         player.y = WORLD_SIZE / 2;
         player.typingTimer = 0;
+        player.hurtTimer = 0;
         player.walkPhase = 0;
         pointerNav.isDown = false;
         pointerNav.pointerId = null;
@@ -633,6 +627,10 @@
 
         generateLevel();
 
+        const pIso = worldToIso(player.x, player.y);
+        camera.x = pIso.x;
+        camera.y = pIso.y;
+
         startOverlay.classList.add('hidden');
         gameOverOverlay.classList.add('hidden');
         gameState = 'PLAYING';
@@ -642,6 +640,7 @@
         gameState = 'GAMEOVER';
         pointerNav.isDown = false;
         pointerNav.targetX = null;
+        pointerNav.targetY = null;
         actionBarEl.classList.remove('visible');
         finalScoreText.textContent = score;
         gameOverOverlay.classList.remove('hidden');
@@ -649,7 +648,7 @@
 
       function getNearestReadyComputer() {
         let nearest = null;
-        let bestDist = 120;
+        let bestDist = 122;
         for (const comp of computers) {
           const d = Math.hypot(player.x - comp.x, player.y - comp.y);
           if (d < bestDist) {
@@ -662,6 +661,7 @@
 
       function interactWithComputer(type) {
         if (gameState !== 'PLAYING') return;
+        initAudio();
         const comp = getNearestReadyComputer();
         if (!comp || comp.cooldown > 0) return;
 
@@ -680,8 +680,8 @@
             y: comp.y,
             text: `+1: "${msg}"`,
             color: '#60a5fa',
-            life: 2.4,
-            maxLife: 2.4
+            life: 2.5,
+            maxLife: 2.5
           });
         } else if (type === 'GIBBERISH') {
           score += 5;
@@ -692,96 +692,85 @@
             y: comp.y,
             text: `+5: "${msg}"`,
             color: '#34d399',
-            life: 2.8,
-            maxLife: 2.8
+            life: 2.9,
+            maxLife: 2.9
           });
         }
 
         scoreValEl.textContent = score;
       }
 
-      // Button Listeners (Mouse + Touch)
-      startBtn.addEventListener('click', startGame);
-      restartBtn.addEventListener('click', startGame);
+      // Pointer (Mouse + iOS/Android Touch) Helpers
+      function setPointerDestination(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const screenX = clientX - rect.left;
+        const screenY = clientY - rect.top;
 
-      fbActionBtn.addEventListener('pointerdown', (e) => {
-        e.stopPropagation();
-        interactWithComputer('FB');
-      });
+        // Check if user tapped directly on the floating PC prompt box
+        if (promptBounds) {
+          const { x, y, w, h } = promptBounds;
+          if (screenX >= x && screenX <= x + w && screenY >= y && screenY <= y + h) {
+            if (screenY < y + h * 0.5) {
+              interactWithComputer('FB');
+            } else {
+              interactWithComputer('GIBBERISH');
+            }
+            return true;
+          }
+        }
 
-      gibActionBtn.addEventListener('pointerdown', (e) => {
-        e.stopPropagation();
-        interactWithComputer('GIBBERISH');
-      });
+        const isoX = screenX - canvas.width / 2 + camera.x;
+        const isoY = screenY - canvas.height / 2 + camera.y;
+        const worldPt = isoToWorld(isoX, isoY);
 
-      // Canvas Pointer Controls (Unified Mouse + iOS/Android Touch)
-      function isInsideRect(x, y, rect) {
-        return rect && x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+        pointerNav.targetX = Math.max(45, Math.min(WORLD_SIZE - 45, worldPt.x));
+        pointerNav.targetY = Math.max(45, Math.min(WORLD_SIZE - 45, worldPt.y));
+        return false;
       }
 
       canvas.addEventListener('pointerdown', (e) => {
         if (gameState !== 'PLAYING') return;
         e.preventDefault();
         initAudio();
-
-        const rect = canvas.getBoundingClientRect();
-        const sx = e.clientX - rect.left;
-        const sy = e.clientY - rect.top;
-
-        // 1. Check if user tapped directly on the floating station prompt buttons
-        if (isInsideRect(sx, sy, promptHitboxes.fb)) {
-          interactWithComputer('FB');
-          return;
-        }
-        if (isInsideRect(sx, sy, promptHitboxes.gib)) {
-          interactWithComputer('GIBBERISH');
-          return;
-        }
-
-        // 2. Check if user tapped directly on a CRT computer station
-        const worldPos = screenToWorld(e.clientX, e.clientY);
-        let clickedComp = null;
-        for (const comp of computers) {
-          if (Math.hypot(worldPos.x - comp.x, worldPos.y - comp.y) < 72) {
-            clickedComp = comp;
-            break;
-          }
-        }
-
-        pointerNav.isDown = true;
-        pointerNav.pointerId = e.pointerId;
-        if (canvas.setPointerCapture) {
-          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-        }
-
-        if (clickedComp) {
-          // Walk cleanly to a spot just in front/beside the desk so Kurtiss doesn't stand inside it
-          const angleFromComp = Math.atan2(player.y - clickedComp.y, player.x - clickedComp.x);
-          pointerNav.targetX = Math.max(45, Math.min(WORLD_SIZE - 45, clickedComp.x + Math.cos(angleFromComp) * 65));
-          pointerNav.targetY = Math.max(45, Math.min(WORLD_SIZE - 45, clickedComp.y + Math.sin(angleFromComp) * 65));
-        } else {
-          pointerNav.targetX = worldPos.x;
-          pointerNav.targetY = worldPos.y;
+        const triggeredPrompt = setPointerDestination(e.clientX, e.clientY);
+        if (!triggeredPrompt) {
+          pointerNav.isDown = true;
+          pointerNav.pointerId = e.pointerId;
+          try {
+            canvas.setPointerCapture(e.pointerId);
+          } catch (err) {}
         }
       });
 
       canvas.addEventListener('pointermove', (e) => {
-        if (!pointerNav.isDown || e.pointerId !== pointerNav.pointerId || gameState !== 'PLAYING') return;
+        if (gameState !== 'PLAYING') return;
+        if (!pointerNav.isDown || e.pointerId !== pointerNav.pointerId) return;
         e.preventDefault();
-        const worldPos = screenToWorld(e.clientX, e.clientY);
-        pointerNav.targetX = worldPos.x;
-        pointerNav.targetY = worldPos.y;
+        setPointerDestination(e.clientX, e.clientY);
       });
 
-      function releasePointer(e) {
+      function endPointerDrag(e) {
         if (e.pointerId === pointerNav.pointerId) {
           pointerNav.isDown = false;
           pointerNav.pointerId = null;
         }
       }
+      canvas.addEventListener('pointerup', endPointerDrag);
+      canvas.addEventListener('pointercancel', endPointerDrag);
 
-      canvas.addEventListener('pointerup', releasePointer);
-      canvas.addEventListener('pointercancel', releasePointer);
+      // Action Buttons (Mouse & Touch)
+      fbActionBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        interactWithComputer('FB');
+      });
+      gibActionBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        interactWithComputer('GIBBERISH');
+      });
+
+      // Start / Restart Buttons
+      startBtn.addEventListener('click', startGame);
+      restartBtn.addEventListener('click', startGame);
 
       // Keyboard Controls
       window.addEventListener('keydown', (e) => {
@@ -841,9 +830,9 @@
           bookCooldown -= dt;
         }
 
-        pointerNav.pulsePhase += dt * 7;
+        pointerNav.markerPulse += dt * 7;
 
-        // Check Keyboard Input First
+        // Keyboard Movement (cancels tap waypoint)
         let sx = 0;
         let sy = 0;
         if (keys['KeyW'] || keys['ArrowUp']) sy -= 1;
@@ -852,7 +841,6 @@
         if (keys['KeyD'] || keys['ArrowRight']) sx += 1;
 
         if (sx !== 0 || sy !== 0) {
-          // Keyboard overrides active tap waypoint
           pointerNav.targetX = null;
           pointerNav.targetY = null;
 
@@ -867,26 +855,28 @@
           player.x += (wx / wLen) * player.speed * dt;
           player.y += (wy / wLen) * player.speed * dt;
 
+          player.x = Math.max(45, Math.min(WORLD_SIZE - 45, player.x));
+          player.y = Math.max(45, Math.min(WORLD_SIZE - 45, player.y));
+
           if (sx > 0.1) player.facing = 1;
           if (sx < -0.1) player.facing = -1;
 
           player.isMoving = true;
           player.walkPhase += dt * 13;
         } else if (pointerNav.targetX !== null && pointerNav.targetY !== null) {
-          // Pointer / Touch Tap-to-Move & Hold-to-Steer
+          // Move toward tap/click/drag destination
           const dx = pointerNav.targetX - player.x;
           const dy = pointerNav.targetY - player.y;
           const dist = Math.hypot(dx, dy);
 
-          if (dist > 10) {
-            const moveStep = Math.min(dist, player.speed * dt);
-            player.x += (dx / dist) * moveStep;
-            player.y += (dy / dist) * moveStep;
+          if (dist > 8) {
+            const step = Math.min(dist, player.speed * dt);
+            player.x += (dx / dist) * step;
+            player.y += (dy / dist) * step;
 
-            // Determine screen-space facing from isometric delta
-            const isoDx = dx - dy;
-            if (isoDx > 2) player.facing = 1;
-            if (isoDx < -2) player.facing = -1;
+            const isoDeltaX = dx - dy;
+            if (isoDeltaX > 2) player.facing = 1;
+            if (isoDeltaX < -2) player.facing = -1;
 
             player.isMoving = true;
             player.walkPhase += dt * 13;
@@ -903,11 +893,16 @@
           player.walkPhase = 0;
         }
 
-        player.x = Math.max(45, Math.min(WORLD_SIZE - 45, player.x));
-        player.y = Math.max(45, Math.min(WORLD_SIZE - 45, player.y));
-
         if (player.typingTimer > 0) {
           player.typingTimer -= dt;
+        }
+
+        if (player.hurtTimer > 0) {
+          player.hurtTimer = Math.max(0, player.hurtTimer - dt);
+        }
+
+        if (screenShakeTimer > 0) {
+          screenShakeTimer = Math.max(0, screenShakeTimer - dt);
         }
 
         // Computer Cooldowns
@@ -918,7 +913,7 @@
           comp.screenGlow += dt * 4;
         }
 
-        // Show/Hide Thumb-Friendly Action Bar when near a ready computer
+        // Toggle Touch/Mouse Action Bar visibility when near an active PC
         const nearestComp = getNearestReadyComputer();
         if (nearestComp && nearestComp.cooldown <= 0) {
           actionBarEl.classList.add('visible');
@@ -934,6 +929,9 @@
               scoreValEl.textContent = '0';
               warningTimer = 2.2;
               bookCooldown = 1.1;
+              player.hurtTimer = 0.65;
+              screenShakeTimer = 0.55;
+              screenShakeIntensity = 14;
               warningBannerEl.classList.add('show');
               playBookPenaltySound();
               break;
@@ -949,7 +947,7 @@
           }
         }
 
-        // Smooth Camera Follow
+        // Camera follow
         const pIso = worldToIso(player.x, player.y);
         camera.x += (pIso.x - camera.x) * Math.min(1, dt * 8);
         camera.y += (pIso.y - camera.y) * Math.min(1, dt * 8);
@@ -1030,16 +1028,14 @@
         ctx.lineTo(c3.x, c3.y);
         ctx.stroke();
 
-        // Tap / Click Destination Waypoint Ring
+        // Tap / Click Floor Destination Ring
         if (pointerNav.targetX !== null && pointerNav.targetY !== null && gameState === 'PLAYING') {
           const tIso = worldToIso(pointerNav.targetX, pointerNav.targetY);
-          const pulse = 1 + Math.sin(pointerNav.pulsePhase) * 0.16;
+          const pulseR = 16 + Math.sin(pointerNav.markerPulse) * 4;
+          ctx.strokeStyle = 'rgba(96, 165, 250, 0.85)';
+          ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.ellipse(tIso.x, tIso.y, 24 * pulse, 12 * pulse, 0, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(96, 165, 250, 0.2)';
-          ctx.fill();
-          ctx.strokeStyle = '#60a5fa';
-          ctx.lineWidth = 2;
+          ctx.ellipse(tIso.x, tIso.y, pulseR, pulseR * 0.5, 0, 0, Math.PI * 2);
           ctx.stroke();
         }
 
@@ -1052,9 +1048,11 @@
         ctx.translate(pos.x, pos.y);
         ctx.rotate(book.angle);
 
+        // Shadow
         ctx.fillStyle = 'rgba(0,0,0,0.45)';
         ctx.fillRect(-16, -9, 34, 22);
 
+        // Book Cover
         ctx.fillStyle = book.color;
         ctx.strokeStyle = '#111827';
         ctx.lineWidth = 1.5;
@@ -1063,9 +1061,11 @@
         ctx.fill();
         ctx.stroke();
 
+        // White Page Edges
         ctx.fillStyle = '#f3f4f6';
         ctx.fillRect(-14, 6, 28, 3);
 
+        // Title Stripe
         ctx.fillStyle = '#fbbf24';
         ctx.fillRect(-10, -7, 20, 3);
 
@@ -1083,9 +1083,9 @@
         if (ready) {
           ctx.beginPath();
           ctx.ellipse(0, 10, 68, 34, 0, 0, Math.PI * 2);
-          ctx.fillStyle = isNearest ? 'rgba(52, 211, 153, 0.24)' : 'rgba(59, 130, 246, 0.12)';
+          ctx.fillStyle = isNearest ? 'rgba(52, 211, 153, 0.22)' : 'rgba(59, 130, 246, 0.1)';
           ctx.fill();
-          ctx.strokeStyle = isNearest ? '#34d399' : 'rgba(96, 165, 250, 0.5)';
+          ctx.strokeStyle = isNearest ? '#34d399' : 'rgba(96, 165, 250, 0.45)';
           ctx.lineWidth = isNearest ? 2.5 : 1.5;
           ctx.stroke();
         }
@@ -1109,7 +1109,7 @@
         ctx.fill();
         ctx.stroke();
 
-        // Desk Thickness
+        // Desk Front Thickness
         ctx.fillStyle = '#5c280b';
         ctx.beginPath();
         ctx.moveTo(-48, 4);
@@ -1154,6 +1154,7 @@
           ctx.fillRect(-17, -28, 20, 2);
           ctx.fillRect(-17, -24, 14, 2);
         } else {
+          // Cooldown Bar above monitor
           const pct = comp.cooldown / 5.0;
           ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
           ctx.fillRect(-24, -56, 48, 8);
@@ -1181,6 +1182,9 @@
         const bob = player.isMoving ? Math.abs(Math.sin(player.walkPhase)) * 3.5 : 0;
         const isTyping = player.typingTimer > 0;
         const typeJitter = isTyping ? Math.sin(player.typingTimer * 65) * 4 : 0;
+        const isHurt = player.hurtTimer > 0;
+        const hurtShakeX = isHurt ? Math.sin(player.hurtTimer * 95) * 7 * (player.hurtTimer / 0.65) : 0;
+        const hurtShakeY = isHurt ? Math.cos(player.hurtTimer * 80) * 3 * (player.hurtTimer / 0.65) : 0;
 
         ctx.save();
         ctx.translate(pos.x, pos.y);
@@ -1191,7 +1195,7 @@
         ctx.ellipse(0, 8, 24, 12, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.translate(0, -bob);
+        ctx.translate(hurtShakeX, -bob + hurtShakeY);
         ctx.scale(player.facing, 1);
 
         // Back Leg
@@ -1286,7 +1290,6 @@
         ctx.ellipse(0, -44, 7.5, 4.5, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(-3.5, -45, 2, 2);
         ctx.fillRect(1, -45.5, 1.5, 1.5);
@@ -1354,77 +1357,61 @@
         ctx.fillStyle = '#18181b';
         ctx.fillRect(-4, 0, 9, 13);
         ctx.strokeRect(-4, 0, 9, 13);
-
         ctx.fillStyle = '#e5b899';
         ctx.fillRect(-3, 13, 7, 13);
         ctx.strokeRect(-3, 13, 7, 13);
-
         ctx.fillStyle = '#facc15';
         ctx.fillRect(-3.5, 21, 8, 3);
         ctx.restore();
+
+        // Brief red shudder flash overlay when touching a book
+        if (isHurt) {
+          const flashAlpha = 0.42 * (player.hurtTimer / 0.65);
+          ctx.fillStyle = `rgba(239, 68, 68, ${flashAlpha})`;
+          ctx.beginPath();
+          ctx.roundRect(-22, -98, 44, 106, 12);
+          ctx.fill();
+        }
 
         ctx.restore();
       }
 
       function drawPromptAndPopups(nearestComp) {
-        promptHitboxes.fb = null;
-        promptHitboxes.gib = null;
-
+        promptBounds = null;
+        ctx.save();
         const offsetX = canvas.width / 2 - camera.x;
         const offsetY = canvas.height / 2 - camera.y;
-
-        ctx.save();
         ctx.translate(offsetX, offsetY);
 
-        // Interactive Clickable/Tappable Prompt over Nearest Ready Computer
+        // Interactive Prompt over Nearest Ready Computer (also tappable/clickable)
         if (nearestComp && nearestComp.cooldown <= 0 && gameState === 'PLAYING') {
           const pos = worldToIso(nearestComp.x, nearestComp.y);
           const boxW = 248;
-          const boxH = 66;
+          const boxH = 56;
           const bx = pos.x - boxW / 2;
-          const by = pos.y - 128;
+          const by = pos.y - 118;
+
+          promptBounds = {
+            x: bx + offsetX,
+            y: by + offsetY,
+            w: boxW,
+            h: boxH
+          };
 
           ctx.fillStyle = 'rgba(13, 17, 23, 0.94)';
           ctx.strokeStyle = '#34d399';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.roundRect(bx, by, boxW, boxH, 10);
+          ctx.roundRect(bx, by, boxW, boxH, 8);
           ctx.fill();
           ctx.stroke();
-
-          // Option 1 Pill
-          ctx.fillStyle = 'rgba(37, 99, 235, 0.28)';
-          ctx.beginPath();
-          ctx.roundRect(bx + 6, by + 6, boxW - 12, 25, 6);
-          ctx.fill();
 
           ctx.font = 'bold 13px system-ui, sans-serif';
           ctx.textAlign = 'left';
           ctx.fillStyle = '#93c5fd';
-          ctx.fillText('[1] Comment on FB (+1 pt)', bx + 14, by + 23);
-
-          // Option 2 Pill
-          ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
-          ctx.beginPath();
-          ctx.roundRect(bx + 6, by + 35, boxW - 12, 25, 6);
-          ctx.fill();
-
+          ctx.fillText('[1] Comment on FB (+1 pt)', bx + 14, by + 22);
           ctx.fillStyle = '#6ee7b7';
-          ctx.fillText('[2] Post Gibberish (+5 pts)', bx + 14, by + 52);
-
-          // Save screen-space hitboxes for direct mouse/touch tapping
-          promptHitboxes.fb = {
-            x: bx + offsetX + 6,
-            y: by + offsetY + 6,
-            w: boxW - 12,
-            h: 25
-          };
-          promptHitboxes.gib = {
-            x: bx + offsetX + 6,
-            y: by + offsetY + 35,
-            w: boxW - 12,
-            h: 25
-          };
+          ctx.fillText('[2] Post Gibberish (+5 pts)', bx + 14, by + 43);
         }
 
         // Floating Post Speech Bubbles
@@ -1462,7 +1449,7 @@
 
       function drawMinimap() {
         const isSmall = canvas.width <= 600;
-        const mapSize = isSmall ? 96 : 124;
+        const mapSize = isSmall ? 96 : 126;
         const pad = 12;
         const mx = canvas.width - mapSize - pad;
         const my = canvas.height - mapSize - pad;
@@ -1506,6 +1493,15 @@
       }
 
       function render() {
+        ctx.save();
+        if (screenShakeTimer > 0) {
+          const decay = screenShakeTimer / 0.55;
+          const mag = screenShakeIntensity * decay;
+          const shakeX = (Math.random() * 2 - 1) * mag;
+          const shakeY = (Math.random() * 2 - 1) * mag;
+          ctx.translate(shakeX, shakeY);
+        }
+
         drawFloorAndWalls();
 
         const nearestComp = getNearestReadyComputer();
@@ -1513,10 +1509,12 @@
         ctx.save();
         ctx.translate(canvas.width / 2 - camera.x, canvas.height / 2 - camera.y);
 
+        // Draw floor books first
         for (const book of books) {
           drawBook(book);
         }
 
+        // Depth-sort computers and Kurtiss by isometric Y (wx + wy)
         const renderables = [
           { depth: player.x + player.y, draw: () => drawLowPolyKurtiss() }
         ];
@@ -1536,6 +1534,8 @@
 
         drawPromptAndPopups(nearestComp);
         drawMinimap();
+
+        ctx.restore();
       }
 
       // Main Loop
@@ -1550,6 +1550,9 @@
       }
 
       generateLevel();
+      const initialIso = worldToIso(player.x, player.y);
+      camera.x = initialIso.x;
+      camera.y = initialIso.y;
       requestAnimationFrame(loop);
     })();
   </script>
